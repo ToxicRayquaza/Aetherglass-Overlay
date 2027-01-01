@@ -1,6 +1,7 @@
 """Build an allowlisted install ZIP. Use a clean checkout with Python 3.10+."""
 from pathlib import Path
 import hashlib
+import json
 import re
 import subprocess
 import zipfile
@@ -11,7 +12,7 @@ tag = re.search(r"const installedTag='(v\d+\.\d+\.\d+(?:-beta)?)';",
 files = """
 Aetherglass.html Demo.html Records.html Borders.html
 AetherglassControls.cs Start-FFLogs.cmd Start-FFLogs-V2.cmd
-fflogs.js v1.js personal.js src/percentile.js
+installer.js Update.cmd fflogs.js v1.js personal.js src/percentile.js
 LICENSE README.md PRIVACY.md SECURITY.md NOTICE.md CHANGELOG.md
 RELEASING.md PLAN.md
 """.split()
@@ -26,7 +27,7 @@ files += ['tests/'+x for x in """
 ControlsHarness.cs alliance-browser.js alliance.test.js borders-browser.js browser.js
 fflogs.test.js metrics.test.js model.test.js quality-browser.js raid-browser.js
 records-browser.js records.test.js studio-browser.js themes-browser.js
-updates-browser.js updates.test.js v1.test.js windows-browser.js
+installer.test.js updates-browser.js updates.test.js v1.test.js windows-browser.js
 """.split()]
 
 def check(name, data):
@@ -64,5 +65,11 @@ if __name__ == '__main__':
             info.external_attr = 0o100644 << 16
             z.writestr(info,data,compress_type=zipfile.ZIP_DEFLATED)
     digest = hashlib.sha256(archive.read_bytes()).hexdigest()
-    (dist/'SHA256SUMS.txt').write_bytes((digest+'  '+archive.name+'\n').encode())
+    runtime = json.loads(subprocess.check_output(['node','-p',"JSON.stringify(require('./installer').runtime)"],cwd=root))
+    update = dist/('Aetherglass-'+tag+'.json')
+    update.write_bytes(json.dumps({'format':1,'version':tag,
+        'files':{name:payload[name].decode('utf8') for name in runtime}},
+        ensure_ascii=False,separators=(',',':')).encode())
+    second = hashlib.sha256(update.read_bytes()).hexdigest()
+    (dist/'SHA256SUMS.txt').write_bytes((digest+'  '+archive.name+'\n'+second+'  '+update.name+'\n').encode())
     print(archive.name, digest)

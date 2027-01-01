@@ -16,4 +16,9 @@ A customizable Final Fantasy XIV damage and healing meter for Advanced Combat Tr
 - For footer lock and click-through controls, load `AetherglassControls.cs` after OverlayPlugin in ACT's plugin list. Hold Ctrl+Shift to interact during click-through.
 - For optional FFLogs data, install Node.js 22+, run `Start-FFLogs.cmd` and keep it open. Use `http://127.0.0.1:17362/Aetherglass.html` as the meter URL. Enter your key under **Settings → FFLogs** and test the connection. Standard ACT alone cannot calculate rDPS.
 - For record notifications, add a second MiniParse overlay using `Records.html` from the same folder or helper. Position it and lock it.
-- Check **Settings → Updates** for public releases. To upgrade, extract the new ZIP, restart any helper and reload both overlays.
+
+## Update
+
+- **1.41 or earlier** — Close the helper, extract the 1.42 ZIP over the files in the same folder, restart any helper and reload both overlays. Keep your ACT URLs unchanged to retain preferences, profiles and custom audio.
+- **1.42 onward** — Under **Settings → Updates**, check manually or enable six-hour checks. With the local helper, choose **Details → Install** outside combat. No FFLogs key is needed. With a file overlay, run **Update.cmd** from the installation folder (Node.js 22+) and confirm the version.
+- Restart any helper and reload both overlays when ready. Session history resets and temporary API keys need re-entry after a helper restart. Updates cover the overlay pages and helper runtime. Use the ZIP for changes to ACT's optional C# plugin, launchers or developer files.

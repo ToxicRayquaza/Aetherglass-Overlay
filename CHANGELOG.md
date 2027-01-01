@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.42 Beta (v1.4.2-beta)
+
+- Approve future updates under Settings → Updates with the local helper, or run Update.cmd for file overlays. Requires Node.js 22+.
+- Verify the GitHub asset digest, back up runtime files and roll back failed replacements. Keep the same folder and overlay URLs for saved preferences and custom sounds.
+- Install this first upgrade via ZIP. Restart any helper and reload both overlays. Native controls and launcher changes still require the ZIP.
+
 ## 1.41 Beta (v1.4.1-beta)
 
 - Drag the bottom-right grip to resize the meter and scale its contents. Double-click to reset.

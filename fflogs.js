@@ -209,7 +209,7 @@ function companion(query=null,request=fetch) {
         });
         return send(200,zones);
       }
-      if(route!=='/rank' && route!=='/test' && route!=='/parse' && route!=='/personal-best') return send(404,{});
+      if(route!=='/install-update' && route!=='/rank' && route!=='/test' && route!=='/parse' && route!=='/personal-best') return send(404,{});
       let raw='';
       req.setEncoding('utf8');
       for await(const part of req) {
@@ -218,6 +218,13 @@ function companion(query=null,request=fetch) {
       }
       let input;
       try{input=JSON.parse(raw)}catch{return send(400,{})}
+      if(route==='/install-update'){
+        if(req.headers['x-aetherglass']!=='install')return send(403,{});
+        try{
+          const backup=await require('./installer').install(input?.tag);
+          return send(200,{backup,installed:input.tag});
+        }catch{return send(409,{reason:'update-failed'})}
+      }
       if(route==='/test') {
         const key=input?.key??'';
         if(typeof key!=='string'||(key!==''&&!/^[\x21-\x7e]{1,256}$/.test(key)))

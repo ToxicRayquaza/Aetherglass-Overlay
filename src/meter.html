@@ -45,7 +45,9 @@
           <button class="copy" id="restoreNotice">Restore skipped notifications</button>
           <a class="copy" id="releaseLink" rel="noopener noreferrer" target="_blank">View GitHub releases ↗</a>
           <button class="copy" id="copyRelease">Copy release link</button>
-          <small>Download and verify the ZIP before replacing files. Installation is manual. Reload both overlays.</small>
+          <small id="installInfo"></small>
+          <button class="copy" id="installUpdate" hidden>Install update</button>
+          <small role="status" id="installStatus"></small>
         </section>
         <section id="raid" role="tabpanel" aria-labelledby="raidTab" hidden>
           <h2>My performance</h2>

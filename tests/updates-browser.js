@@ -33,6 +33,33 @@ const {pathToFileURL}=require('node:url');
   await p.reload();await p.click('#prefs');await p.click('#updateTab');await p.click('#checkNow');
   await p.waitForFunction(()=>$('checkResult').textContent.includes('v1.10'));
   await p.click('#back');assert(!await p.isVisible('#updateNotice'));
+  assert(!await p.isVisible('#installUpdate'));
+  const local='http://127.0.0.1:17362';
+  let installs=0;
+  await p.route(local+'/**',route=>{
+    const req=route.request();
+    if(req.url()===local+'/Aetherglass.html')return route.fulfill({path:'Aetherglass.html'});
+    if(req.url()===local+'/install-update'){
+      installs++;
+      assert.deepEqual(req.postDataJSON(),{tag:'v1.10.0-beta'});
+      assert.equal(req.headers()['x-aetherglass'],'install');
+      return route.fulfill({json:{installed:'v1.10.0-beta',backup:'test-backup'}});
+    }
+    return route.fulfill({json:{}});
+  });
+  await p.goto(local+'/Aetherglass.html');
+  await p.click('#prefs');await p.click('#updateTab');
+  await p.check('#autoUpdates');
+  await p.click('#checkNow');await p.waitForSelector('#installUpdate');
+  await push(true);
+  assert(await p.isDisabled('#installUpdate'));
+  assert.equal(installs,0);
+  await push(false);
+  await p.click('#installUpdate');
+  await p.waitForFunction(()=>$('installStatus').textContent.includes('test-backup'));
+  assert.equal(installs,1);
+  await p.reload();await p.click('#prefs');await p.click('#updateTab');
+  assert(await p.isChecked('#autoUpdates'));
   assert.deepEqual(errors,[]);
   console.log('PASS opt-in, fixed link, combat suppression, persistent skip');
  }finally{await b.close()}
