@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.45 Beta (v1.4.5-beta)
+
+- Load the meter directly in ACT from GitHub Pages. Hosted versions support manual, prompted and automatic switching outside combat, version history and offline caching in compatible browsers.
+- Move settings and three appearance slots between installations in Settings → Updates. Reselect custom audio and relink encounters.
+- Pair the hosted meter with the optional local FFLogs helper using a session code. API credentials stay local. Update the optional C# companion from the ZIP for hosted footer controls.
+- Local file and localhost installations retain their previous update paths.
+
 ## 1.44 Beta (v1.4.4-beta)
 
 - Settings → FFLogs shows separate lights for the local helper and the last FFLogs API test. Test connection verifies the active V1 or V2 session without replacing credentials.

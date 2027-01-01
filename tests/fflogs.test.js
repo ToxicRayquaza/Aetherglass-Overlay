@@ -84,3 +84,17 @@ test('color boundaries are inclusive at the lower edge and never round up',()=>{
     assert.notEqual(parseColor(n-.001),color);
   }
 });
+
+test('Pages pairing allows data queries only for the exact origin and session',async t=>{
+ const code='test-session';
+ const app=companion(null,fetch,code).listen(0,'127.0.0.1');
+ await once(app,'listening');t.after(()=>app.close());
+ const site='https://toxicrayquaza.github.io';
+ const send=(path,origin=site,key=code,method='POST')=>fetch('http://127.0.0.1:'+app.address().port+'/'+path,
+  {method,headers:{origin,'Content-Type':'application/json','X-AG-Pair':key}});
+ assert.equal((await send('connection')).status,200);
+ assert.equal((await send('connection',site,'','OPTIONS')).status,204);
+ assert.equal((await send('connection',site,'wrong')).status,403);
+ assert.equal((await send('connection',site+'.example.org')).status,403);
+ for(const path of ['forget','test','install-update'])assert.equal((await send(path)).status,403);
+});

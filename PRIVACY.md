@@ -8,3 +8,7 @@
 
 - On localhost, the browser can cache the meter and record HTML pages for offline startup. The worker does not cache API responses or combat data. Helper status checks stay on loopback. With configured credentials, a new helper session and manual tests request the FFLogs encounter catalog.
 - If enabled in ACT, auto-launch stores the approved installation folder in LocalAppData under Aetherglass. Disable it in the companion tab to remove this preference. The path is never sent to the overlay.
+
+GitHub Pages serves the hosted pages and version list. GitHub receives normal connection metadata, including IP and requested version. The hosted meter checks its version list every six hours by default unless disabled. The local edition retains opt-in GitHub API checks. The Pages worker caches only static pages. GitHub Pages projects under the same hostname share browser storage. Settings exports include titles, aliases and saved appearance slots. Keep them private.
+
+Pairing is optional. The hosted page holds the code in memory for the current load. The local helper accepts it until restart. Enter API credentials only in the local launcher or localhost interface. Pairing permits FFLogs lookups using your quota. No pairing code goes into a URL or an export.

@@ -22,3 +22,7 @@ If replacement fails, the updater attempts to restore changed files. After inter
 ## Helper auto-launch
 
 Only enable auto-launch from the ACT companion for a private, trusted local installation. The launcher runs with ACT's permissions. Avoid running ACT elevated. Keep the installation directory and Node.js search path protected from changes by others. A page cannot choose the executable or folder. Disable auto-launch before moving or sharing the installation. The helper is a separate process and stays open until you close it.
+
+## Hosted edition
+
+Trust the official GitHub Pages publisher and all projects sharing its origin. Keep the helper pairing code private. Restart the helper to invalidate it. Cross-origin access requires the exact Pages origin and session code and is limited to connection checks, catalog and data requests. Installation and credential changes remain localhost-only. Hosted code cannot request native auto-launch. Review the hosted version before enabling automatic changes. Use the local release if you need a fixed, independently reviewed copy.

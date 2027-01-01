@@ -193,7 +193,7 @@ function offlineStatus(){
   check().catch(()=>{});
 }
 
-function companion(query=null,request=fetch) {
+function companion(query=null,request=fetch,pairCode='') {
   let v1=null,version=randomUUID(),testing=false;
   const status=()=>({mode:v1?'v1':query?'v2':'none',version});
   function activate(next,zones) {
@@ -248,7 +248,20 @@ function companion(query=null,request=fetch) {
       }
       if(req.method==='GET' && route==='/Demo.html')
         return send(200,fs.readFileSync(path.join(__dirname,'Demo.html')),true);
-      if(req.method!=='POST' || req.headers.origin!=='http://'+host ||
+      const web=req.headers.origin==='https://toxicrayquaza.github.io';
+      if(web){
+        if(!pairCode||!['/connection','/verify','/catalog','/rank','/parse','/personal-best'].includes(route))return send(403,{});
+        res.setHeader('Access-Control-Allow-Origin',req.headers.origin);
+        res.setHeader('Vary','Origin');
+        if(req.method==='OPTIONS'){
+          res.setHeader('Access-Control-Allow-Methods','POST');
+          res.setHeader('Access-Control-Allow-Headers','Content-Type, X-AG-Pair');
+          res.setHeader('Access-Control-Allow-Private-Network','true');
+          return send(204,{});
+        }
+        if(req.headers['x-ag-pair']!==pairCode)return send(403,{});
+      }
+      if(req.method!=='POST' || (!web && req.headers.origin!=='http://'+host) ||
           req.headers['content-type']!=='application/json') return send(403,{});
       if(route==='/connection') return send(200,status());
       // Always cross the network for a test, independently of the ranking cache.
@@ -356,10 +369,12 @@ function companion(query=null,request=fetch) {
 if(require.main===module) {
   const {FFLOGS_CLIENT_ID:id,FFLOGS_CLIENT_SECRET:secret}=process.env;
   const query=id&&secret?api(id,secret):null;
-  companion(query).on('error',err=>{
+  const pairCode=require('node:crypto').randomBytes(12).toString('base64url');
+  companion(query,fetch,pairCode).on('error',err=>{
     console.error(err.code==='EADDRINUSE'?'Port 17362 is in use. Close the previous helper and restart.':'Could not start the local helper.');
     process.exitCode=1;
   }).listen(17362,'127.0.0.1',()=>{
+    console.log('Optional hosted meter pairing code (private until restart): '+pairCode);
     console.log('Open http://127.0.0.1:17362/Aetherglass.html in MiniParse. Keep this window open.');
     console.log(query?'FFLogs V2 configured.':'Enter your personal V1 key in Meter settings and select Test Connection.');
   });

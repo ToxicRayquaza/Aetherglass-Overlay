@@ -1,0 +1,19 @@
+# Only public site files belong in the Pages output when built from main.
+exclude:
+  - src
+  - tests
+  - "*.cmd"
+  - "*.cs"
+  - "*.py"
+  - build.js
+  - fflogs.js
+  - installer.js
+  - pages.js
+  - personal.js
+  - v1.js
+  - README.md
+  - RELEASING.md
+  - CHANGELOG.md
+  - SECURITY.md
+  - PRIVACY.md
+  - dist

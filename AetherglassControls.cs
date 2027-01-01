@@ -212,7 +212,9 @@ public sealed class AetherglassControls : IActPluginV1
             if (helper) MeterLoaded(meter);
             return;
         }
-        if (!local && !helper) return;
+        bool pages = url.Scheme == "https" && url.IsDefaultPort && url.Host == "toxicrayquaza.github.io" &&
+            System.Text.RegularExpressions.Regex.IsMatch(url.AbsolutePath, @"^/Aetherglass-Overlay/(index\.html|versions/v\d+\.\d+\.\d+(-beta)?/Aetherglass\.html)?$");
+        if (!local && !helper && !pages) return;
         bool locking = command == "lock" || command == "unlock";
         string property = locking ? "IsLocked" : "IsClickThru";
         if (!locking && lastMeter != null) Override(false);

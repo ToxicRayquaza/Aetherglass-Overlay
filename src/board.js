@@ -1,5 +1,7 @@
-// FFLogs is available only on the companion's loopback origin.
-const hosted=!DEMO && location.protocol==='http:' && location.hostname==='127.0.0.1';
+const pagesMode=!DEMO && location.origin==='https://toxicrayquaza.github.io' &&
+  location.pathname.startsWith('/Aetherglass-Overlay/versions/');
+let pairing='';
+const hosted=pagesMode || !DEMO && location.protocol==='http:' && location.hostname==='127.0.0.1';
 let roster=[],zone='';
 const placements=new Map(), pullLinks=new WeakMap(),links=new Map();
 try {
@@ -49,7 +51,11 @@ function actor(fight,p) {
 async function localRequest(route,body) {
   const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),route==='connection'?2500:45000);
   try {
-    const response=await fetch('/'+route,{method:'POST',headers:{'Content-Type':'application/json'},
+    if(pagesMode&&!pairing)throw Error('Pair first');
+    const headers={'Content-Type':'application/json'};
+    if(pagesMode)headers['X-AG-Pair']=pairing;
+    const response=await fetch((pagesMode?'http://127.0.0.1:17362':'')+'/'+route,{
+      method:'POST',headers,credentials:'omit',referrerPolicy:'no-referrer',
       body:JSON.stringify(body),redirect:'error',signal:ctrl.signal});
     const payload=await response.json();
     if(!response.ok) throw Object.assign(Error('FFLogs unavailable'),{reason:payload.reason});
@@ -101,7 +107,7 @@ async function verifyLogs(){
     const state=await localRequest('connection',{});
     setConnection(state);
     if(connection.mode==='none'){
-      hint.textContent='Helper connected. Enter a V1 key or run the V2 launcher.';
+      hint.textContent=pagesMode?'Configure V1 in your local browser or start the V2 launcher.':'Helper connected. Enter a V1 key or run the V2 launcher.';
       return;
     }
     hint.textContent='Testing FFLogs…';
@@ -113,7 +119,7 @@ async function verifyLogs(){
   }catch(error){
     await localRequest('connection',{}).then(setConnection,()=>setConnection({mode:'none'}));
     apiLight(false);
-    hint.textContent=!connection.version?'Helper offline. Start it and test again.':
+    hint.textContent=!connection.version&&pagesMode?'Check pairing code, helper and local network permission.':!connection.version?'Helper offline. Start it and test again.':
       failures[error.reason]||'Test failed. Check your credentials and restart the latest helper.';
   }finally{
     checking=false;
@@ -121,6 +127,7 @@ async function verifyLogs(){
   }
 }
 async function refreshConnection() {
+  if(pagesMode&&!pairing)return;
   if(checking) return;
   const id=++syncId;
   try {
@@ -178,6 +185,21 @@ function setupConnection() {
     $('verifyLogs').disabled=true;
     $('verifyHint').textContent=DEMO?'Demo only. Use the live meter to test FFLogs.':'File mode. Use the helper URL below for FFLogs.';
     return;
+  }
+  if(pagesMode){
+    $('pairBox').hidden=false;
+    $('autoHint').hidden=$('ffGuide').hidden=true;
+    $('pairButton').onclick=()=>{
+      const code=$('pairCode').value.trim();
+      $('pairCode').value='';
+      if(!/^[a-zA-Z0-9_-]{16}$/.test(code)){
+        $('verifyHint').textContent='Enter the 16-character code from the helper window.';
+        return;
+      }
+      pairing=code;
+      verifyLogs();
+    };
+    $('verifyHint').textContent='Pair to enable optional FFLogs lookups.';
   }
   $('verifyLogs').onclick=verifyLogs;
   setInterval(refreshConnection,10000);
@@ -260,7 +282,7 @@ async function loadCatalog() {
 }
 function boardSettings(fight) {
   $('ffBox').hidden=false;
-  $('ffAuth').hidden=!hosted;
+  $('ffAuth').hidden=!hosted||pagesMode;
   $('ffState').hidden=false;
   reportControls(fight);
   $('ffControls').hidden=true;

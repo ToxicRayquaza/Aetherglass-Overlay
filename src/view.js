@@ -11,7 +11,7 @@ const palettes={
   rose:['#ffb5c9','#2b1929','#fff5fa','#e676a3'],
   amber:['#ffd287','#251f1c','#fff8eb','#dc9746']
 };
-const defaults={...studioDefaults,autoUpdates:false,releaseTrack:'beta',
+const defaults={...studioDefaults,autoUpdates:pagesMode,releaseTrack:'beta',
   customTitle:'',movement:false,downed:false,peakFlash:false,economy:false,
   autoFade:false,idleTime:15,hoverAlpha:100,hideHead:false,hideClock:false,hideFoot:false,hideMetrics:false,
   cardMs:6200,countMs:1150,sprayMs:3000,

@@ -1,26 +1,33 @@
-# Aetherglass
+# Aetherglass · 1.45 Beta
 
-A customizable Final Fantasy XIV damage and healing meter for Advanced Combat Tracker (ACT) on Windows. Open `Demo.html` for a simulated fight without ACT. Square Enix prohibits third-party tools. In-game use carries account risk.
+A customizable FFXIV damage and healing meter for Advanced Combat Tracker on Windows. [Try a simulated fight](https://toxicrayquaza.github.io/Aetherglass-Overlay/Demo.html) or [preview job borders](https://toxicrayquaza.github.io/Aetherglass-Overlay/Borders.html). Square Enix prohibits third-party tools. In-game use carries account risk.
 
-## Install
+## Install with one URL
 
-1. Set up ACT with the FFXIV parsing plugin and OverlayPlugin. Check that ACT records damage.
-2. Download the **Aetherglass ZIP** from [Releases](https://github.com/ToxicRayquaza/Aetherglass-Overlay/releases) and extract it to a permanent folder.
-3. In ACT → Plugins → OverlayPlugin.dll → New, choose **Custom → MiniParse**. Name it **Aetherglass**, select the extracted `Aetherglass.html` and start at 480 × 640 pixels.
-4. Use borderless or windowed mode in FFXIV. Attack a training dummy to check the meter.
+1. Confirm ACT records combat with the FFXIV plugin. Install OverlayPlugin and use windowed or borderless FFXIV.
+2. In **ACT → Plugins → OverlayPlugin.dll → New** choose **Custom → MiniParse**. Name it **Aetherglass**, start at 480 × 640 and paste this URL.
 
-## Use
+   `https://toxicrayquaza.github.io/Aetherglass-Overlay/`
 
-- Choose a metric to sort, click a player for details, or open the gear for settings.
-- Unlock the overlay and drag the lower-right grip to resize within ACT. Double-click the grip to reset. Enlarge the ACT overlay itself if you need more space.
-- For footer lock and click-through controls, load `AetherglassControls.cs` after OverlayPlugin in ACT's plugin list. Hold Ctrl+Shift to interact during click-through.
-- For optional FFLogs data, install Node.js 22+, run `Start-FFLogs.cmd` and leave it open for the first load. Use `http://127.0.0.1:17362/Aetherglass.html` as the meter URL. Enter your key under **Settings → FFLogs** and test the connection. Standard ACT alone cannot calculate rDPS.
-- **Settings → FFLogs → Test connection** checks the helper and verifies the active V1 key or V2 client. Green helper alone means the local service is reachable. Both green means the last API test passed. Wait for **Offline copy ready** before closing the helper.
-- **Optional auto-launch** requires the 1.44 ZIP's `AetherglassControls.cs`. Load it after OverlayPlugin. In ACT → Plugins → AetherglassControls, click **Enable auto-launch**, choose the trusted `Start-FFLogs.cmd` and confirm. Reload the localhost meter. The helper starts once per load if needed. Disable it in the same ACT tab. Re-enter V1 keys after a restart. For V2, leave auto-launch off and run the V2 launcher manually.
-- For record notifications, add a second MiniParse overlay using `Records.html` from the same folder or helper. Position it and lock it.
+3. Reload and attack a training dummy. OverlayPlugin supplies combat data directly. No Node.js, local server or WebSocket setting is required for the base meter.
+4. Optional — add a second MiniParse window at 380 × 250 for personal records. Position it and lock it.
 
-## Update
+   `https://toxicrayquaza.github.io/Aetherglass-Overlay/Records.html`
 
-- **1.41 or earlier** — Close the helper, extract the latest ZIP over the files in the same folder, restart any helper and reload both overlays. Keep your ACT URLs unchanged to retain preferences, profiles and custom audio.
-- **1.42 onward** — Under **Settings → Updates**, check manually or enable six-hour checks. With the local helper, choose **Details → Install** outside combat. No FFLogs key is needed. With a file overlay, run **Update.cmd** from the installation folder (Node.js 22+) and confirm the version.
-- Restart any helper and reload both overlays when ready. Session history resets and temporary API keys need re-entry after a helper restart. Updates cover the overlay pages and helper runtime. Use the ZIP for changes to ACT's optional C# plugin, launchers or developer files.
+If Pages is unavailable or blocked, extract the [release ZIP](https://github.com/ToxicRayquaza/Aetherglass-Overlay/releases) and select Aetherglass.html and Records.html in ACT instead.
+
+## Use and update
+
+- Choose a metric, click a player for details or use the gear to customize the meter. Drag the bottom-right corner to resize. Double-click it to reset.
+- **Settings → Updates** checks hosted versions every six hours by default. Use **Details → Update now** outside combat, enable automatic switching or turn checks off and use **Check now**. Browse hosted versions to switch back when earlier versions exist. Reload Records afterward. Switching clears session history. Check for **Offline copy ready** before relying on cached startup.
+- **Moving from local to hosted** — update your local copy to 1.45 first. Keep the old URL while you use **Settings → Updates → Export settings**. Paste into the same tab at the hosted URL, import and reload. Keep this text private. Reselect custom audio and relink encounters. Keep the original installation as a backup.
+- **Local updates** — with the helper use **Details → Install**. File users can run Update.cmd with Node.js 22+. Restart the helper and reload both overlays. For native controls install AetherglassControls.cs from the ZIP after OverlayPlugin. Hold Ctrl+Shift to interact during click-through.
+
+## Optional FFLogs
+
+Extract the ZIP and install Node.js 22+. Standard ACT alone cannot calculate FFLogs-adjusted damage.
+
+- **V2** — run Start-FFLogs-V2.cmd and enter your public-data client credentials there.
+- **V1** — run Start-FFLogs.cmd. In a regular browser open `http://127.0.0.1:17362/Aetherglass.html` and save your key in **Settings → FFLogs**.
+- **Hosted meter** — enter only the helper window’s temporary pairing code in **Settings → FFLogs → Pair and test**. Allow local network access if prompted. Check both lights, start a pull and link the encounter. Pair again after a reload.
+- **Local alternative** — if ACT blocks pairing, use the localhost URL above directly in ACT and change Records to the same host. For optional V1 startup enable auto-launch in the companion tab and choose Start-FFLogs.cmd. Auto-launch is restricted to localhost.

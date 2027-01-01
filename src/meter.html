@@ -48,6 +48,18 @@
           <small id="installInfo"></small>
           <button class="copy" id="installUpdate" hidden>Install update</button>
           <small role="status" id="installStatus"></small>
+          <div id="webOptions" hidden>
+            <label>Apply automatically outside combat<input type="checkbox" id="webAuto"></label>
+            <small id="webCache">Checking offline support…</small>
+            <button class="copy" id="versions">Browse hosted versions</button>
+            <div id="versionList"></div>
+          </div>
+          <h2>Move settings</h2>
+          <small>Includes aliases and saved looks. Keep the text private. Audio files, FFLogs links and keys stay behind. Import replaces preferences and matching slots. Reload afterward.</small>
+          <textarea id="transferText" rows="3" style="width:100%;box-sizing:border-box" spellcheck="false" placeholder="Paste exported settings here"></textarea>
+          <button class="copy" id="exportPrefs">Export settings</button>
+          <button class="copy" id="importPrefs">Import settings</button>
+          <small id="transferStatus" role="status"></small>
         </section>
         <section id="raid" role="tabpanel" aria-labelledby="raidTab" hidden>
           <h2>My performance</h2>
@@ -205,6 +217,12 @@
         </section>
         <section id="logs" role="tabpanel" aria-labelledby="logsTab" hidden>
           <h2>FFLogs connection</h2>
+          <div id="pairBox" hidden>
+            <h2>Pair with your local helper</h2>
+            <small>Optional · Run Start-FFLogs-V2.cmd with your client credentials. For V1 run Start-FFLogs.cmd and save the key in a browser at http://127.0.0.1:17362/Aetherglass.html. Paste only the helper window’s pairing code here. Pair again after reload.</small>
+            <input type="password" id="pairCode" maxlength="16" autocomplete="off" placeholder="Helper pairing code">
+            <button class="copy" id="pairButton">Pair and test</button>
+          </div>
           <div id="ffHealth" role="status" aria-live="polite">
             <div>Local helper <strong id="helperLight">Not connected</strong></div>
             <div>FFLogs API <strong id="apiLight">Not connected</strong></div>

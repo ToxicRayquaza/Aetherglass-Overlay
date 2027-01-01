@@ -66,6 +66,12 @@ namespace RainbowMage.OverlayPlugin {
             if(api.receiver.Last!=null)throw new Exception("Remote startup");
             api.Send("pass");
             if(config.IsClickThru) throw new Exception("Origin");
+            config.Url="https://toxicrayquaza.github.io/Aetherglass-Overlay/";
+            api.Send("loaded");
+            if(api.receiver.Last!=null)throw new Exception("Hosted auto-launch");
+            api.Send("lock");
+            if(!config.IsLocked)throw new Exception("Hosted lock");
+            api.Send("unlock");
             config.Url="http://127.0.0.1:17362/Aetherglass.html";
             api.Send("loaded");
             if(!api.receiver.Last.Contains("Launch('off')"))throw new Exception("Auto-launch must default off");

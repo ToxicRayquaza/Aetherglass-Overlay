@@ -32,3 +32,5 @@ coverage/
 Thumbs.db
 
 .aetherglass-*
+
+__pycache__/
