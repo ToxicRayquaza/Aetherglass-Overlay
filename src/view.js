@@ -620,7 +620,7 @@ setupStudio();
 setupUpdates();
 records.setup();
 applySettings(true);
-if(hosted) setupConnection();
+setupConnection();
 
 ;(()=>{
   const frame=$('meter'), grip=el('button','resizeGrip',''), menu=el('div','choices',''), tip=el('div','hintBox','');

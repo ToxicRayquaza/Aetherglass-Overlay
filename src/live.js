@@ -12,6 +12,22 @@ function attach() {
   document.body.classList.remove('browserMeter');
   try {
     api.callHandler(subscribe,()=>{});
+    if(location.origin==='http://127.0.0.1:17362' && api.sendMessage){
+      let attempts=0,ack=false;
+      window.aetherglassLaunch=state=>{
+        ack=true;
+        if(state==='off')return;
+        $('autoHint').textContent=state==='failed'?'Auto-launch failed. Check the launcher in ACT.':
+          'Auto-launch enabled. Manage it in ACT → Plugins → AetherglassControls.';
+        if(state==='starting')setTimeout(refreshConnection,1800);
+      };
+      function loaded(){
+        if(ack || ++attempts>8)return;
+        try{Promise.resolve(api.sendMessage('Aetherglass.Controls.v1','loaded')).catch(()=>{})}catch{}
+        setTimeout(loaded,1500);
+      }
+      loaded();
+    }
     setLink('Ready','Connected to OverlayPlugin. Start a fight to see the rankings.');
   } catch {
     setLink('Offline','Could not subscribe. Reload the overlay in ACT.');

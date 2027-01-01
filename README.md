@@ -14,7 +14,9 @@ A customizable Final Fantasy XIV damage and healing meter for Advanced Combat Tr
 - Choose a metric to sort, click a player for details, or open the gear for settings.
 - Unlock the overlay and drag the lower-right grip to resize within ACT. Double-click the grip to reset. Enlarge the ACT overlay itself if you need more space.
 - For footer lock and click-through controls, load `AetherglassControls.cs` after OverlayPlugin in ACT's plugin list. Hold Ctrl+Shift to interact during click-through.
-- For optional FFLogs data, install Node.js 22+, run `Start-FFLogs.cmd` and keep it open. Use `http://127.0.0.1:17362/Aetherglass.html` as the meter URL. Enter your key under **Settings → FFLogs** and test the connection. Standard ACT alone cannot calculate rDPS.
+- For optional FFLogs data, install Node.js 22+, run `Start-FFLogs.cmd` and leave it open for the first load. Use `http://127.0.0.1:17362/Aetherglass.html` as the meter URL. Enter your key under **Settings → FFLogs** and test the connection. Standard ACT alone cannot calculate rDPS.
+- **Settings → FFLogs → Test connection** checks the helper and verifies the active V1 key or V2 client. Green helper alone means the local service is reachable. Both green means the last API test passed. Wait for **Offline copy ready** before closing the helper.
+- **Optional auto-launch** requires the 1.44 ZIP's `AetherglassControls.cs`. Load it after OverlayPlugin. In ACT → Plugins → AetherglassControls, click **Enable auto-launch**, choose the trusted `Start-FFLogs.cmd` and confirm. Reload the localhost meter. The helper starts once per load if needed. Disable it in the same ACT tab. Re-enter V1 keys after a restart. For V2, leave auto-launch off and run the V2 launcher manually.
 - For record notifications, add a second MiniParse overlay using `Records.html` from the same folder or helper. Position it and lock it.
 
 ## Update

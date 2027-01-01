@@ -96,3 +96,31 @@ test('connection failures have safe messages and leave V2 active',async t=>{
   assert.equal((await (await post('forget')).json()).mode,'v2');
   assert.deepEqual(await (await post('catalog')).json(),zones);
 });
+
+test('fresh connection checks preserve V2, V1 and cached encounter links',async t=>{
+  let v1=0,v2=0,down=false;
+  const post=await serve(t,async()=>{v1++;return Response.json(zones)},async()=>{
+    v2++;
+    if(down)throw Error('Do not return this error');
+    return {worldData:{zones}};
+  });
+  const state=async()=> (await post('connection')).json();
+  const original=await state();
+  assert.equal((await post('verify',{},'https://example.org')).status,403);
+  for(let i=0;i<2;i++)assert.deepEqual(await (await post('verify')).json(),original);
+  assert.equal(v2,2);
+  down=true;
+  assert.deepEqual(await (await post('verify')).json(),{reason:'service'});
+  assert.deepEqual(await state(),original);
+  const first=await (await post('test',{key:'mock'})).json();
+  assert.equal(first.mode,'v1');
+  assert.deepEqual(await (await post('verify')).json(),first);
+  assert.equal(v1,2);
+  assert.equal(v2,3);
+});
+test('a listening helper with no credentials cannot verify FFLogs',async t=>{
+  const post=await serve(t,async()=>{throw Error('unexpected request')});
+  assert.equal((await post('verify')).status,409);
+  const empty=await serve(t,null,async()=>({worldData:{zones:[]}}));
+  assert.deepEqual(await (await empty('verify')).json(),{reason:'catalog'});
+});

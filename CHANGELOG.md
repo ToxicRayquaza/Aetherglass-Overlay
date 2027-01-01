@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.44 Beta (v1.4.4-beta)
+
+- Settings → FFLogs shows separate lights for the local helper and the last FFLogs API test. Test connection verifies the active V1 or V2 session without replacing credentials.
+- After one successful localhost load, supported browsers can open the meter and record window from an offline copy. Keep the helper running until Offline copy ready appears.
+- Optional auto-launch requires the new AetherglassControls.cs from the ZIP. Load it after OverlayPlugin. In ACT's AetherglassControls tab, enable auto-launch and select Start-FFLogs.cmd. Reload the localhost meter. No credentials are saved.
+- Runtime updates from 1.42 or later include the lights, tests and offline support. Restart the helper and reload both overlays. Keep URLs unchanged. The native companion is installed separately.
+
 ## 1.43 Beta (v1.4.3-beta)
 
 - Open Settings → FFLogs for V1 and V2 setup, credential handling and encounter linking.

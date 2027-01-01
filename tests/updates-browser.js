@@ -47,7 +47,18 @@ const {pathToFileURL}=require('node:url');
     }
     return route.fulfill({json:{}});
   });
+  await p.addInitScript(()=>{
+    window.starts=0;
+    window.OverlayPluginApi={ready:true,callHandler(){},sendMessage(target,command){
+      if(target==='Aetherglass.Controls.v1'&&command==='loaded'){
+        window.starts++;
+        window.aetherglassLaunch('enabled');
+      }
+    }};
+  });
   await p.goto(local+'/Aetherglass.html');
+  await p.waitForFunction(()=>window.starts===1);
+  assert.match(await p.textContent('#autoHint'),/enabled/);
   await p.click('#prefs');await p.click('#updateTab');
   await p.check('#autoUpdates');
   await p.click('#checkNow');await p.waitForSelector('#installUpdate');

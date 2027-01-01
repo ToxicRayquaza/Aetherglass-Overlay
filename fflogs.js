@@ -144,6 +144,55 @@ async function historyV2(query,vars) {
 }
 const {rest}=require('./v1');
 const {randomUUID}=require('node:crypto');
+// Cache only the two static overlay pages. Never intercept API calls or updates.
+function offlineWorker(){
+  const pages=['/Aetherglass.html','/Records.html'];
+  const cacheName='aetherglass-offline-v1';
+  self.addEventListener('install',event=>event.waitUntil((async()=>{
+    const cache=await caches.open(cacheName);
+    await cache.addAll(pages);
+    await self.skipWaiting();
+  })()));
+  self.addEventListener('activate',event=>event.waitUntil(self.clients.claim()));
+  self.addEventListener('fetch',event=>{
+    const req=event.request, url=new URL(req.url);
+    const page=url.pathname==='/'?pages[0]:url.pathname;
+    if(req.method!=='GET'||req.mode!=='navigate'||url.origin!==self.location.origin||!pages.includes(page))return;
+    event.respondWith((async()=>{
+      try{
+        const live=await fetch(page,{cache:'no-store',redirect:'error',signal:AbortSignal.timeout(3500)});
+        if(live.ok){
+          if(live.headers.get('X-Aetherglass-Page')==='1'){
+            try{await (await caches.open(cacheName)).put(page,live.clone())}catch{}
+          }
+          return live;
+        }
+      }catch{}
+      try{
+        const copy=await (await caches.open(cacheName)).match(page);
+        if(copy)return copy;
+      }catch{}
+      return new Response('<p style="color:white;background:#192334">Start the Aetherglass helper and reload the overlay.</p>',
+        {headers:{'Content-Type':'text/html; charset=utf-8'}});
+    })());
+  });
+}
+
+function offlineStatus(){
+  const label=document.createElement('small');
+  const target=document.getElementById('ffState');
+  if(target)target.before(label);
+  label.textContent='Offline startup unavailable. Keep the helper open or use the local HTML file.';
+  if(!navigator.serviceWorker)return;
+  async function check(){
+    if(!navigator.serviceWorker.controller)await navigator.serviceWorker.register('/aetherglass-worker.js');
+    await navigator.serviceWorker.ready;
+    if(await caches.match('/Aetherglass.html',{cacheName:'aetherglass-offline-v1'}))
+      label.textContent='Offline copy ready in this browser. FFLogs and installation require the helper.';
+  }
+  check().catch(()=>{});
+}
+
 function companion(query=null,request=fetch) {
   let v1=null,version=randomUUID(),testing=false;
   const status=()=>({mode:v1?'v1':query?'v2':'none',version});
@@ -188,11 +237,35 @@ function companion(query=null,request=fetch) {
     try {
       if(req.headers.host!==host) return send(403,{});
       const route=req.url.split('?')[0];
-      if(req.method==='GET' && ['/','/Aetherglass.html','/Demo.html','/Records.html'].includes(route))
-        return send(200,fs.readFileSync(path.join(__dirname,route==='/'?'Aetherglass.html':route.slice(1))),true);
+      if(req.method==='GET' && route==='/aetherglass-worker.js'){
+        res.writeHead(200,{'Content-Type':'application/javascript','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});
+        return res.end('('+offlineWorker.toString()+')();');
+      }
+      if(req.method==='GET' && ['/','/Aetherglass.html','/Records.html'].includes(route)){
+        const page=fs.readFileSync(path.join(__dirname,route==='/'?'Aetherglass.html':route.slice(1)),'utf8');
+        res.setHeader('X-Aetherglass-Page','1');
+        return send(200,page.replace('</body>',()=>'<script>('+offlineStatus.toString()+')();</script></body>'),true);
+      }
+      if(req.method==='GET' && route==='/Demo.html')
+        return send(200,fs.readFileSync(path.join(__dirname,'Demo.html')),true);
       if(req.method!=='POST' || req.headers.origin!=='http://'+host ||
           req.headers['content-type']!=='application/json') return send(403,{});
       if(route==='/connection') return send(200,status());
+      // Always cross the network for a test, independently of the ranking cache.
+      if(route==='/verify'){
+        if(testing)return send(409,{reason:'busy'});
+        if(!v1&&!query)return send(409,{reason:'missing'});
+        testing=true;
+        try {
+          const zones=v1?await v1.test():(await query(catalogQuery))?.worldData?.zones;
+          if(!Array.isArray(zones)||!zones.some(z=>z?.encounters?.some(e=>positive(e?.id))))
+            return send(502,{reason:'catalog'});
+          cache.set('catalog',{promise:Promise.resolve(zones),until:Date.now()+900000});
+          return send(200,status());
+        } catch(error){
+          return send(502,{reason:v1?error.reason||'service':'service'});
+        } finally {testing=false}
+      }
       if(route==='/forget') {
         if(testing) return send(409,{reason:'busy'});
         if(v1) activate(null);

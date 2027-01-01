@@ -1,4 +1,4 @@
-// Compile with AetherglassControls.cs to OverlayPlugin.Core.exe for the simulated host.
+// Define AG_HARNESS for simulated forms. Compile with AetherglassControls.cs to OverlayPlugin.Core.exe for the simulated host.
 // Define FORMS and reference System.Windows.Forms to type-check against actual controls.
 using System;
 using System.Windows.Forms;
@@ -27,6 +27,7 @@ namespace System.Windows.Forms {
     public class Button {
         public string Text;
         public bool Enabled,AutoSize;
+        public int Top;
         public event EventHandler Click;
         public void Press() { if (Enabled) Click(this, EventArgs.Empty); }
         public void Dispose() {}
@@ -61,9 +62,27 @@ namespace RainbowMage.OverlayPlugin {
             var api=new OverlayApi();
             var config=api.receiver.Config;
             config.Url="https://example.org/Aetherglass.html";
+            api.Send("loaded");
+            if(api.receiver.Last!=null)throw new Exception("Remote startup");
             api.Send("pass");
             if(config.IsClickThru) throw new Exception("Origin");
             config.Url="http://127.0.0.1:17362/Aetherglass.html";
+            api.Send("loaded");
+            if(!api.receiver.Last.Contains("Launch('off')"))throw new Exception("Auto-launch must default off");
+#if AG_HARNESS
+            bridge.TestApprove();
+            bridge.TestListening=true;
+            api.Send("loaded");
+            if(bridge.TestStarts!=0)throw new Exception("Already running");
+            bridge.TestListening=false;
+            config.Url="https://example.org/Aetherglass.html";
+            api.Send("loaded");
+            if(bridge.TestStarts!=0)throw new Exception("Untrusted source");
+            config.Url="http://127.0.0.1:17362/Aetherglass.html";
+            api.Send("loaded");
+            api.Send("loaded");
+            if(bridge.TestStarts!=1)throw new Exception("Start once");
+#endif
             api.Send("pass");
             api.Send("lock");
             if(!config.IsClickThru||!config.IsLocked||!api.receiver.Last.Contains("true,true")) throw new Exception("Enable");

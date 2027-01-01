@@ -8,6 +8,108 @@ using Advanced_Combat_Tracker;
 
 public sealed class AetherglassControls : IActPluginV1
 {
+    private Button launchOption;
+    private DateTime nextLaunch = DateTime.MinValue;
+    private string approvedFolder;
+    private static string Preference {
+        get { return System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "Aetherglass", "helper-folder.txt"); }
+    }
+
+    private static bool ValidFolder(string folder)
+    {
+        if (String.IsNullOrEmpty(folder) || !System.IO.Path.IsPathRooted(folder) ||
+            new Uri(folder).IsUnc || System.IO.Path.GetFullPath(folder) != folder) return false;
+        foreach (string file in new string[]{"Start-FFLogs.cmd", "fflogs.js", "Aetherglass.html"}) {
+            string path = System.IO.Path.Combine(folder,file);
+            if (!System.IO.File.Exists(path) || (System.IO.File.GetAttributes(path) & System.IO.FileAttributes.ReparsePoint) != 0) return false;
+        }
+        return true;
+    }
+
+    private void SetupLaunch(TabPage page)
+    {
+        launchOption = new Button { AutoSize=true, Top=45, Text="Enable auto-launch" };
+        page.Controls.Add(launchOption);
+#if !AG_HARNESS
+        try {
+            if (System.IO.File.Exists(Preference)) {
+                string folder = System.IO.File.ReadAllText(Preference);
+                if (ValidFolder(folder)) approvedFolder = folder;
+            }
+        } catch (Exception) {}
+        if (approvedFolder != null) launchOption.Text = "Disable auto-launch";
+        launchOption.Click += delegate {
+            try {
+                if (approvedFolder != null) {
+                    System.IO.File.Delete(Preference);
+                    approvedFolder = null;
+                    launchOption.Text = "Enable auto-launch";
+                    status.Text = "Helper auto-launch disabled.";
+                    return;
+                }
+                using (OpenFileDialog dialog = new OpenFileDialog()) {
+                    dialog.Title = "Choose Start-FFLogs.cmd from your trusted Aetherglass installation";
+                    dialog.Filter = "Aetherglass launcher|Start-FFLogs.cmd";
+                    dialog.RestoreDirectory = true;
+                    if (dialog.ShowDialog() != DialogResult.OK) return;
+                    string folder = System.IO.Path.GetDirectoryName(dialog.FileName);
+                    if (!String.Equals(System.IO.Path.GetFileName(dialog.FileName),"Start-FFLogs.cmd",StringComparison.OrdinalIgnoreCase) ||
+                        !ValidFolder(folder)) throw new InvalidOperationException();
+                    if (MessageBox.Show("Allow ACT to start this script when the localhost meter loads? Only approve a trusted folder.\n\n" + dialog.FileName,
+                        "Aetherglass", MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
+                    System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(Preference));
+                    System.IO.File.WriteAllText(Preference,folder);
+                    approvedFolder = folder;
+                    launchOption.Text = "Disable auto-launch";
+                    status.Text = "Enabled. Reload the localhost meter to use auto-launch.";
+                }
+            } catch (Exception) { status.Text = "Could not save auto-launch. Check the installation folder."; }
+        };
+#endif
+    }
+
+#if AG_HARNESS
+    public bool TestListening;
+    public int TestStarts;
+    public void TestApprove() { approvedFolder = "simulated"; }
+#endif
+    private void MeterLoaded(object meter)
+    {
+        string result = "off";
+        if (approvedFolder != null) {
+            result = "enabled";
+            try {
+                if (DateTime.UtcNow >= nextLaunch) {
+#if AG_HARNESS
+                    bool running = TestListening;
+#else
+                    bool running = false;
+                    foreach (System.Net.IPEndPoint endpoint in System.Net.NetworkInformation.IPGlobalProperties.GetIPGlobalProperties().GetActiveTcpListeners())
+                        if (endpoint.Port == 17362) running = true;
+#endif
+                    if (!running) {
+#if AG_HARNESS
+                        TestStarts++;
+#else
+                        if (!ValidFolder(approvedFolder)) throw new InvalidOperationException();
+                        // No URL, path or command argument from the browser is executed.
+                        var start = new System.Diagnostics.ProcessStartInfo(
+                            System.IO.Path.Combine(Environment.SystemDirectory,"cmd.exe"), "/d /c .\\Start-FFLogs.cmd");
+                        start.WorkingDirectory = approvedFolder;
+                        start.UseShellExecute = false;
+                        using (var child = System.Diagnostics.Process.Start(start)) {}
+#endif
+                        nextLaunch = DateTime.UtcNow.AddSeconds(15);
+                        result = "starting";
+                    }
+                }
+            } catch (Exception) { result = "failed"; }
+        }
+        string script = "window.aetherglassLaunch && window.aetherglassLaunch('" + result + "')";
+        meter.GetType().GetMethod("ExecuteScript").Invoke(meter, new object[] {script});
+    }
+
     private EventInfo signal;
     private Delegate handler;
     private Label status;
@@ -70,6 +172,7 @@ public sealed class AetherglassControls : IActPluginV1
             overrideTimer = new Timer { Interval = 100 };
             overrideTimer.Tick += UpdateOverride;
             page.Controls.Add(restore);
+            SetupLaunch(page);
             status.Text = "Aetherglass window controls ready";
         } catch (Exception) { status.Text = "Unsupported OverlayPlugin version. Use its window controls."; }
     }
@@ -84,7 +187,7 @@ public sealed class AetherglassControls : IActPluginV1
         try {
             if ((string)Read(message, "Target") != "Aetherglass.Controls.v1") return;
             string command = (string)Read(message, "Message");
-            if (command != "lock" && command != "unlock" && command != "pass" && command != "interact") return;
+            if (command != "loaded" && command != "lock" && command != "unlock" && command != "pass" && command != "interact") return;
             FieldInfo field = sender.GetType().GetField("receiver", BindingFlags.Instance | BindingFlags.NonPublic);
             if (field == null) return;
             object meter = field.GetValue(sender);
@@ -105,6 +208,10 @@ public sealed class AetherglassControls : IActPluginV1
         bool local = url.IsFile && !url.IsUnc && url.AbsolutePath.EndsWith("/Aetherglass.html", StringComparison.OrdinalIgnoreCase);
         bool helper = url.Scheme == "http" && url.Host == "127.0.0.1" && url.Port == 17362 &&
             (url.AbsolutePath == "/Aetherglass.html" || url.AbsolutePath == "/");
+        if (command == "loaded") {
+            if (helper) MeterLoaded(meter);
+            return;
+        }
         if (!local && !helper) return;
         bool locking = command == "lock" || command == "unlock";
         string property = locking ? "IsLocked" : "IsClickThru";
@@ -138,6 +245,7 @@ public sealed class AetherglassControls : IActPluginV1
         try { Override(false); } catch (Exception) {}
         lastMeter = null;
         if (restore != null) restore.Dispose();
+        if (launchOption != null) launchOption.Dispose();
         if (status != null) status.Text = "Aetherglass controls stopped";
     }
 }

@@ -18,3 +18,7 @@ Use [private vulnerability reporting](https://github.com/ToxicRayquaza/Aethergla
 The helper and Update.cmd trust GitHub and the official repository's publishers. They verify the release asset SHA-256 digest from GitHub's API. This is not an independent publisher signature. The updater replaces only fixed overlay and Node runtime files, including its own code. Use a private writable folder and review the release before approval.
 
 If replacement fails, the updater attempts to restore changed files. After interruption or an incomplete rollback, stop the helper and restore the newest complete .aetherglass-backup- folder over the installation or reinstall the official ZIP. Remove a leftover .aetherglass-update.lock only after confirming no updater is running. Keep your existing ACT URLs and site data. Delete old backups locally once satisfied.
+
+## Helper auto-launch
+
+Only enable auto-launch from the ACT companion for a private, trusted local installation. The launcher runs with ACT's permissions. Avoid running ACT elevated. Keep the installation directory and Node.js search path protected from changes by others. A page cannot choose the executable or folder. Disable auto-launch before moving or sharing the installation. The helper is a separate process and stays open until you close it.

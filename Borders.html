@@ -528,6 +528,14 @@ body.detached.transparent{background:transparent}
 #colorApply:disabled{opacity:.4}
 #colorHex[aria-invalid=true]{border-color:#ff7282}
 
+#ffHealth{padding:.5em .7em;background:#87e1ee0c;border:1px solid #ffffff17;border-radius:6px}
+#ffHealth div{display:flex;justify-content:space-between;align-items:center;gap:.4em;padding:.27em 0;flex-wrap:wrap}
+#ffHealth strong{font-size:.9em;color:#ff939c}
+#ffHealth strong[data-ok=yes]{color:#83e9ab}
+#ffHealth strong::before{content:"";display:inline-block;width:.63em;height:.63em;margin-right:.52em;background:currentColor;box-shadow:0 0 .42em currentColor;border-radius:50%;vertical-align:.07em}
+#settings #verifyHint,#settings #autoHint{display:block;padding:.15em .2em .55em;line-height:1.4}
+#settings #verifyHint:empty{display:none}
+
 body{min-height:100vh;background:radial-gradient(ellipse at 50% 0,#243853,#0c1321 66%);padding:4vh 15px}
 main{max-width:780px;margin:auto}
 h1{color:var(--ice);font-size:12px;text-transform:uppercase;letter-spacing:.22em;text-align:center}
@@ -555,7 +563,7 @@ p{font-size:13px;color:#b2c2d9;text-align:center}
 @media(max-width:500px){#gallery{grid-template-columns:repeat(3,1fr)}#gallery figure .job{width:64px;height:64px}figure .job:not([data-border]){padding:10px}}
 </style>
 <main>
-<h1>Aetherglass &nbsp; / &nbsp; 1.43 Beta</h1>
+<h1>Aetherglass &nbsp; / &nbsp; 1.44 Beta</h1>
 <div class="controls"><h2>Job icon borders</h2><button id="actual" aria-pressed="false">Meter size</button><label>Job &nbsp;<select id="job"></select></label></div>
 <div id="gallery"></div>
 <div class="controls"><h2>Personal best</h2>

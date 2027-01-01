@@ -169,6 +169,9 @@ const verify=packet=>{
     assert.deepEqual(await ranks(),['N/A','N/A']);
     await p.click('#prefs');
     await p.click('#logsTab');
+    await p.click('#verifyLogs');
+    await p.waitForSelector('#apiLight[data-ok=yes]');
+    assert.equal(await text('#apiLight'),'Connected · V2');
     await p.selectOption('#ffBoss','0');
     await p.click('#ffLink');
     await p.click('#back');
@@ -196,7 +199,23 @@ const verify=packet=>{
     assert.deepEqual(await ranks(),['N/A','N/A']);
     assert.equal(calls.length,2);
     console.log('PASS companion, identity mapping, distinct encounter links, replay and unlink');
+    await p.waitForFunction(()=>navigator.serviceWorker.controller!==null);
+    const port=helper.address().port;
     await new Promise(resolve=>helper.close(resolve));
+    await p.reload();
+    await p.click('#prefs');
+    await p.click('#logsTab');
+    await p.click('#verifyLogs');
+    await p.waitForFunction(()=>!document.querySelector('#verifyLogs').disabled);
+    assert.equal(await text('#helperLight'),'Not connected');
+    assert.equal(await text('#apiLight'),'Not connected');
+    helper.listen(port,'127.0.0.1');
+    await once(helper,'listening');
+    await p.click('#verifyLogs');
+    await p.waitForSelector('#apiLight[data-ok=yes]');
+    assert.equal(await text('#helperLight'),'Connected');
+    await new Promise(resolve=>helper.close(resolve));
+    console.log('PASS cached offline reload, disconnected status and reconnect');
     let tests=0;
     helper=require('../fflogs').companion(null,async address=>{
       const url=new URL(address);
@@ -220,6 +239,9 @@ const verify=packet=>{
     await p.goto('http://127.0.0.1:'+helper.address().port+'/Aetherglass.html');
     await p.click('#prefs');
     await p.click('#logsTab');
+    await p.click('#verifyLogs');
+    await p.waitForSelector('#helperLight[data-ok=yes]');
+    assert.equal(await text('#apiLight'),'Not connected');
     await p.click('#ffTest');
     assert.match(await text('#ffResult'),/Enter/);
     assert.equal(tests,0);
@@ -239,6 +261,10 @@ const verify=packet=>{
     await p.click('#ffTest');
     await result('Connected');
     assert.equal(tests,3);
+    await p.click('#verifyLogs');
+    await p.waitForFunction(()=>!document.querySelector('#verifyLogs').disabled);
+    assert.equal(tests,4);
+    assert.equal(await text('#apiLight'),'Connected · V1');
     await p.fill('#ffKey','unsubmitted-key');
     await p.click('#back');
     assert.equal(await p.inputValue('#ffKey'),'');

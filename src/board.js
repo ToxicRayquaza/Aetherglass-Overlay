@@ -47,7 +47,7 @@ function actor(fight,p) {
   return world ? {name,world,job:p.job} : null;
 }
 async function localRequest(route,body) {
-  const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),45000);
+  const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),route==='connection'?2500:45000);
   try {
     const response=await fetch('/'+route,{method:'POST',headers:{'Content-Type':'application/json'},
       body:JSON.stringify(body),redirect:'error',signal:ctrl.signal});
@@ -61,9 +61,23 @@ function notice(message,tone='') {
   $('ffResult').dataset.tone=tone;
   $('ffResult').textContent=message;
 }
+function light(id,ok,text){
+  const el=$(id);
+  el.dataset.ok=ok?'yes':'no';
+  if(el.textContent!==text)el.textContent=text;
+}
+function apiLight(ok){
+  light('apiLight',ok,ok?'Connected · '+connection.mode.toUpperCase():'Not connected');
+}
 function setConnection(status) {
+  const online=typeof status.version==='string' && ['none','v1','v2'].includes(status.mode);
+  light('helperLight',online,online?'Connected':'Not connected');
+  if(!online)status={mode:'none'};
   if(status.version===connection.version && status.mode===connection.mode) return;
   connection=status;
+  apiLight(false);
+  $('verifyHint').textContent=!online?'Start the helper to use FFLogs. The meter still works offline.':
+    status.mode==='none'?'Helper connected. Enter a V1 key or run the V2 launcher.':'';
   placements.clear();
   reports=new WeakMap();
   records.refresh();
@@ -76,16 +90,49 @@ function setConnection(status) {
   notice(active?'V1 key active for this session.':'');
   render();
 }
+async function verifyLogs(){
+  if(checking || !hosted)return;
+  checking=true;
+  ++syncId;
+  $('verifyLogs').disabled=$('ffTest').disabled=$('ffForget').disabled=true;
+  const hint=$('verifyHint');
+  hint.textContent='Checking helper…';
+  try{
+    const state=await localRequest('connection',{});
+    setConnection(state);
+    if(connection.mode==='none'){
+      hint.textContent='Helper connected. Enter a V1 key or run the V2 launcher.';
+      return;
+    }
+    hint.textContent='Testing FFLogs…';
+    const verified=await localRequest('verify',{});
+    if(!['v1','v2'].includes(verified.mode)||!verified.version)throw Error();
+    setConnection(verified);
+    apiLight(true);
+    hint.textContent='Encounter list verified at '+new Date().toLocaleTimeString()+'.';
+  }catch(error){
+    await localRequest('connection',{}).then(setConnection,()=>setConnection({mode:'none'}));
+    apiLight(false);
+    hint.textContent=!connection.version?'Helper offline. Start it and test again.':
+      failures[error.reason]||'Test failed. Check your credentials and restart the latest helper.';
+  }finally{
+    checking=false;
+    $('verifyLogs').disabled=$('ffTest').disabled=$('ffForget').disabled=false;
+  }
+}
 async function refreshConnection() {
   if(checking) return;
   const id=++syncId;
   try {
     const state=await localRequest('connection',{});
-    if(id===syncId) setConnection(state);
+    if(id!==syncId)return;
+    const changed=connection.version!==state.version;
+    setConnection(state);
+    if(changed && connection.mode!=='none')await verifyLogs();
   } catch {
     if(id!==syncId) return;
     setConnection({mode:'none'});
-    notice('Cannot reach the helper. Run Start-FFLogs.cmd and reload.','error');
+    $('verifyHint').textContent='Helper offline. Start it and test again.';
   }
 }
 const failures={
@@ -106,22 +153,34 @@ async function changeKey(forget=false) {
   if(!forget && !key && connection.mode!=='v1') return notice(failures.missing,'error');
   checking=true;
   ++syncId;
-  input.disabled=$('ffTest').disabled=$('ffForget').disabled=true;
+  input.disabled=$('verifyLogs').disabled=$('ffTest').disabled=$('ffForget').disabled=true;
   notice(forget?'Removing key…':'Testing FFLogs connection…');
   try {
     const state=await localRequest(forget?'forget':'test',forget?{}:{key});
     setConnection(state);
+    if(!forget){
+      apiLight(true);
+      $('verifyHint').textContent='V1 encounter list verified.';
+    }
     notice(forget?'V1 key removed.':'Connected to FFLogs V1. Encounter list verified.','ok');
   } catch(error) {
     await localRequest('connection',{}).then(setConnection,()=>setConnection({mode:'none'}));
+    if(!key && !forget){apiLight(false);$('verifyHint').textContent='Test failed.'}
     const msg=failures[error.reason]||'Helper unavailable. Check Start-FFLogs.cmd and reload.';
     notice(msg+(key && !forget && connection.mode==='v1'?' Previous key retained.':''),'error');
   } finally {
     checking=false;
-    input.disabled=$('ffTest').disabled=$('ffForget').disabled=false;
+    input.disabled=$('verifyLogs').disabled=$('ffTest').disabled=$('ffForget').disabled=false;
   }
 }
 function setupConnection() {
+  if(!hosted){
+    $('verifyLogs').disabled=true;
+    $('verifyHint').textContent=DEMO?'Demo only. Use the live meter to test FFLogs.':'File mode. Use the helper URL below for FFLogs.';
+    return;
+  }
+  $('verifyLogs').onclick=verifyLogs;
+  setInterval(refreshConnection,10000);
   $('ffTest').onclick=()=>changeKey();
   $('ffForget').onclick=()=>changeKey(true);
   $('ffKey').onkeydown=e=>{if(e.key==='Enter') changeKey()};
@@ -209,7 +268,7 @@ function boardSettings(fight) {
   if(DEMO) {state.textContent='Simulated FFLogs rDPS places for each job. N/A means no public rank.';return}
   if(!hosted) {state.textContent='Run Start-FFLogs.cmd (V1) or Start-FFLogs-V2.cmd (V2) and open http://127.0.0.1:17362/Aetherglass.html.';return}
   $('ffHint').textContent=connection.mode==='v2'
-    ?'V2 configured. A successful test switches to V1 for this session.'
+    ?'V2 configured. Saving a valid V1 key switches to V1 for this session.'
     :'A successful test keeps the key until you close the helper.';
   if(connection.mode==='none') {state.textContent='';return}
   if(!fight) {state.textContent='Start a pull to link an FFLogs encounter.';return}
