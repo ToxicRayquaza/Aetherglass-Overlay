@@ -10,5 +10,5 @@ test('ignore drafts, older and mismatched prereleases',()=>{
  const list=[tag('v1.3.0'),tag('v3.0.0',false,true),tag('v9.0.0',true),tag('v1.5.0-beta',true)];
  assert.equal(releaseCandidate(list,'stable'),'');
  assert.equal(releaseCandidate(list,'beta'),'v1.5.0-beta');
- assert.equal(releaseCandidate([...list,tag('v1.4.6')],'stable'),'v1.4.6');
+ assert.equal(releaseCandidate([...list,tag('v1.4.7')],'stable'),'v1.4.7');
 });

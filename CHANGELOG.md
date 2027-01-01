@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.46.1 Beta (v1.4.7-beta)
+
+- Let ACT handle dragging for both overlays to avoid the Chromium drag-region callback implicated in lock crashes on OverlayPlugin 0.19.114.
+- Restart ACT after updating both windows. Position them unlocked, then lock them before using sliders or the meter resize handle.
+- Tested with simulated lock events in Chromium. Native Windows confirmation is pending.
+
 ## 1.46 Beta (v1.4.6-beta)
 
 - Drag sliders without moving the meter or track. Values update as you drag and layout changes apply on release.

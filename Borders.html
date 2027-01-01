@@ -247,8 +247,7 @@ body.browserMeter #heading{touch-action:none;cursor:move;user-select:none}
 body.browserMeter #meter.fixed #heading{cursor:default}
 #meter.passing{pointer-events:none}
 #meter.passing #pass{pointer-events:auto}
-#heading,#recordCard{-webkit-app-region:drag}
-#dismissRecord,button,input,select{-webkit-app-region:no-drag}
+/* Leave window dragging to ACT. Changing CSS drag regions can crash OverlayPlugin 0.19.114. */
 #recordWindow{display:grid;place-items:center;position:fixed;top:0;left:0;width:min(100vw,366px);z-index:10;touch-action:none;user-select:none;cursor:move}
 body.recipient #recordWindow{inset:0;width:100%}
 body.recipient{overflow:hidden}
@@ -570,7 +569,7 @@ p{font-size:13px;color:#b2c2d9;text-align:center}
 @media(max-width:500px){#gallery{grid-template-columns:repeat(3,1fr)}#gallery figure .job{width:64px;height:64px}figure .job:not([data-border]){padding:10px}}
 </style>
 <main>
-<h1>Aetherglass &nbsp; / &nbsp; 1.46 Beta</h1>
+<h1>Aetherglass &nbsp; / &nbsp; 1.46.1 Beta</h1>
 <div class="controls"><h2>Job icon borders</h2><button id="actual" aria-pressed="false">Meter size</button><label>Job &nbsp;<select id="job"></select></label></div>
 <div id="gallery"></div>
 <div class="controls"><h2>Personal best</h2>

@@ -122,7 +122,15 @@ function wav(){
     const r=await p.context().newPage();
     watch(r);
     await r.goto(base+'/Records.html');
-    await r.evaluate(()=>document.dispatchEvent(new CustomEvent('onOverlayStateUpdate',{detail:{isLocked:true}})));
+    for(const page of [p,r]){
+      assert.doesNotMatch(await page.content(),/app-region\s*:/i);
+      for(let i=0;i<20;i++){
+        const locked=i%2===1;
+        await page.evaluate(isLocked=>document.dispatchEvent(new CustomEvent('onOverlayStateUpdate',{detail:{isLocked}})),locked);
+        if(page===r) assert.equal(await r.isVisible('#recordWindow'),!locked);
+        else assert.equal(await p.getAttribute('#lock','aria-pressed'),String(locked));
+      }
+    }
     assert(!await r.isVisible('#recordWindow'));
     await p.click('#prefs');
     await p.waitForFunction(()=>document.querySelector('#windowHelp').textContent.includes('connected'));
