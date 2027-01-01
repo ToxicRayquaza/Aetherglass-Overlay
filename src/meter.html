@@ -162,7 +162,7 @@
             <label>Other players<select id="nameStyle"><option value="full">Full names</option><option value="first">First name</option><option value="brief">First L.</option><option value="initials">F. L.</option><option value="job">Job only</option></select></label>
             <h2>Job palette</h2>
             <label><span>Use custom job colors<small>Emblems and job labels. Choose By job for matching bars.</small></span><input id="customJobs" type="checkbox"></label>
-            <div id="jobMixer"><select aria-label="Job to preview" id="mixJob"></select><input id="mixTint" type="color" aria-label="Job color"><button id="resetTint">Restore job</button></div>
+            <div id="jobMixer"><select aria-label="Job to preview" id="mixJob"></select><button class="colorChip" aria-haspopup="dialog" id="mixTint" aria-label="Job color"></button><button id="resetTint">Restore job</button></div>
             <h2>Bar design</h2>
             <label>Texture<select id="barSurface"><option value="plain">Original</option><option value="silk">Silk</option><option value="slash">Diagonal</option><option value="prism">Prism</option><option value="segments">Segments</option></select></label>
             <label>Fill from<select id="barOrigin"><option value="left">Left</option><option value="right">Right</option><option value="middle">Center</option></select></label>
@@ -197,7 +197,7 @@
           <h2>Color &amp; transparency</h2>
           <div id="palettes" aria-label="Color presets"><button data-palette="glacier">Glacier</button><button data-palette="rose">Rose</button><button data-palette="amber">Amber</button></div>
           <label>Bar colors<select id="barMode"><option value="job">By job</option><option value="role">By role</option><option value="solid">Single color</option></select></label>
-          <div id="colors"><label>Bar<input type="color" id="barColor"></label><label>Accent<input type="color" id="accent"></label><label>Panel<input type="color" id="baseColor"></label><label>Text<input type="color" id="ink"></label></div>
+          <div id="colors"><label>Bar<button class="colorChip" aria-haspopup="dialog" id="barColor" aria-label="Bar color"></button></label><label>Accent<button class="colorChip" aria-haspopup="dialog" id="accent" aria-label="Accent color"></button></label><label>Panel<button class="colorChip" aria-haspopup="dialog" id="baseColor" aria-label="Panel color"></button></label><label>Text<button class="colorChip" aria-haspopup="dialog" id="ink" aria-label="Text color"></button></label></div>
           <label><span>Background</span><output for="opacity" data-unit="%"></output><input id="opacity" type="range" min="0" max="100" step="5"></label>
           <label><span>Bars</span><output for="barOpacity" data-unit="%"></output><input id="barOpacity" type="range" min="0" max="100" step="5"></label>
           <label><span>Corners</span><output for="rounding" data-unit=" px"></output><input id="rounding" type="range" min="0" max="18" step="1"></label>
@@ -205,6 +205,19 @@
         </section>
         <section id="logs" role="tabpanel" aria-labelledby="logsTab" hidden>
           <h2>FFLogs connection</h2>
+          <details id="ffGuide">
+            <summary>Set up FFLogs · V1 or V2</summary>
+            <p>Install Node.js 22+ and sign in to FFLogs in your browser. Choose one method. Close the old helper before switching and leave the new one running.</p>
+            <b>V1 · Personal key (legacy)</b>
+            <p>In FFLogs account settings, find V1 · REST API and generate or copy your personal key if available. Run <code>Start-FFLogs.cmd</code>.</p>
+            <b>V2 · API client</b>
+            <p>At <code>https://www.fflogs.com/api/clients/</code> create a client for public data. Keep it confidential. Run <code>Start-FFLogs-V2.cmd</code> and enter the client ID and secret in the launcher only.</p>
+            <b>Connect the ACT overlay</b>
+            <p>Set the MiniParse URL to <code>http://127.0.0.1:17362/Aetherglass.html</code> and reload. File and helper URLs store preferences separately.</p>
+            <p><b>V1</b> · Return here, paste the key below and click Test Connection. Closing the helper clears the key.</p>
+            <p><b>V2</b> · Look for “V2 configured” below. Leave the V1 field empty. Testing a valid V1 key switches this session to V1.</p>
+            <p>Start a pull and reopen this tab. Check that encounters load, choose the boss and difficulty, then click Link encounter. For adjusted metrics, paste a public report URL with a numbered fight and click Load fight metrics.</p>
+          </details>
         <div id="ffBox">
           <div id="ffAuth" hidden>
             <label for="ffKey">FFLogs API key <span>V1 · REST API</span></label>
@@ -268,6 +281,15 @@
     <canvas id="confetti" aria-hidden="true"></canvas>
   </div>
 </main>
+<dialog id="colorEditor" aria-labelledby="colorHeading">
+  <strong id="colorHeading"></strong>
+  <div id="colorSamples"></div>
+  <div class="colorLine"><i id="colorPreview"></i><input id="colorHex" aria-label="Hex color" placeholder="#RRGGBB" autocomplete="off" spellcheck="false"></div>
+  <label>Red<input type="range" max="255"><span></span></label>
+  <label>Green<input type="range" max="255"><span></span></label>
+  <label>Blue<input type="range" max="255"><span></span></label>
+  <div class="colorLine"><button id="colorCancel">Cancel</button><button id="colorApply">Apply</button></div>
+</dialog>
 <aside id="recordWindow" hidden>
     <div id="recordCard">
       <button id="dismissRecord" aria-label="Dismiss record">×</button>

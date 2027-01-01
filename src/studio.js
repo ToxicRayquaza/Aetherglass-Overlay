@@ -35,6 +35,7 @@ function syncStudio(){
   for(const key of ['barSurface','barOrigin','panelArt','titleTrim']) meter.dataset[key]=opts[key];
   const job=$('mixJob').value;
   $('mixTint').value=opts.jobTints[job]||'#'+colors[job].split(',').map(n=>Number(n).toString(16).padStart(2,'0')).join('');
+  for(const chip of document.querySelectorAll('.colorChip')) chip.style.backgroundColor=chip.value;
   $('resetTint').disabled=!opts.jobTints[job];
   $('swatches').replaceChildren(...celebrationColors(opts.partyPalette,opts.accent).map(color=>{
     const chip=el('i');chip.style.background=color;return chip;

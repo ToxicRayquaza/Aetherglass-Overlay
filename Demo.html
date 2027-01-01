@@ -178,7 +178,7 @@ footer{flex-wrap:wrap}
 #sample .row{background-color:rgba(var(--base),var(--opacity))}
 #colors,#palettes{display:grid;gap:.5em;grid-template-columns:1fr 1fr}
 #palettes{grid-template-columns:repeat(3,1fr);padding:.35em 0}
-#settings input[type=color]{width:2.6em;height:1.75em;background:#ffffff0a;border:1px solid #ffffff33;border-radius:5px;padding:.08em;cursor:pointer}
+#settings .colorChip{width:2.6em;height:1.75em;background:#ffffff0a;border:1px solid #ffffff33;border-radius:5px;padding:.08em;cursor:pointer}
 #palettes button,#importBox button,#settings #defaults{padding:.5em .75em;background:#ffffff0e;border:1px solid #ffffff17;border-radius:5px}
 #palettes button:hover,#importBox button:hover,#settings #defaults:hover{background:#ffffff1a}
 #palettes button:before{content:"";display:inline-block;width:.65em;height:.65em;margin-right:.5em;border-radius:50%;background:#8ae3e3}
@@ -511,6 +511,24 @@ body.detached.transparent{background:transparent}
 .choices button:hover,.choices button:focus-visible{background:#375370}
 .choices button:disabled{opacity:.45}
 
+#ffGuide{margin:.5em 0;padding:.7em;background:#ffffff08;border:1px solid #ffffff20;border-radius:6px;line-height:1.45;overflow-wrap:anywhere}
+#ffGuide summary{color:var(--ice);cursor:pointer;font-weight:600}
+#ffGuide p{font-size:.92em;margin:.55em 0 .85em}
+#ffGuide code{user-select:text;color:#bce9fd}
+#colorEditor{position:fixed;margin:auto;width:272px;overflow:auto;padding:14px;background:#151e2f;color:#f5f8ff;border:1px solid #78bdcd;border-radius:10px;font:14px/1.3 "Segoe UI",system-ui,sans-serif;box-shadow:0 8px 30px #0008}
+#colorEditor::backdrop{background:transparent}
+#colorEditor label{display:grid;grid-template-columns:3em 1fr 2em;align-items:center;gap:6px;text-align:right;min-height:30px}
+#colorEditor input{min-width:0;width:100%;margin:0}
+#colorSamples{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;margin:10px 0}
+#colorEditor button,#colorHex,#colorPreview{border:1px solid #ffffff42;border-radius:5px;background:#263347;min-height:26px}
+#colorEditor button:hover{border-color:white}
+#colorEditor button:focus-visible{outline:2px solid white;outline-offset:1px}
+#colorEditor .colorLine{display:flex;gap:8px;margin-top:8px}
+.colorLine>*{flex:1;text-align:center}
+#colorEditor #colorApply{background:#8ae3e3;color:#13253a;font-weight:600}
+#colorApply:disabled{opacity:.4}
+#colorHex[aria-invalid=true]{border-color:#ff7282}
+
 #studio{margin:.5em 0;border:1px solid #ffffff22;border-radius:.55em;background:#0b122055;padding:0 .55em}
 #studio[open]{padding-bottom:.7em}
 #studio summary{padding:.75em .2em;color:var(--ice);font-weight:600;cursor:pointer}
@@ -725,7 +743,7 @@ body.detached.transparent{background:transparent}
             <label>Other players<select id="nameStyle"><option value="full">Full names</option><option value="first">First name</option><option value="brief">First L.</option><option value="initials">F. L.</option><option value="job">Job only</option></select></label>
             <h2>Job palette</h2>
             <label><span>Use custom job colors<small>Emblems and job labels. Choose By job for matching bars.</small></span><input id="customJobs" type="checkbox"></label>
-            <div id="jobMixer"><select aria-label="Job to preview" id="mixJob"></select><input id="mixTint" type="color" aria-label="Job color"><button id="resetTint">Restore job</button></div>
+            <div id="jobMixer"><select aria-label="Job to preview" id="mixJob"></select><button class="colorChip" aria-haspopup="dialog" id="mixTint" aria-label="Job color"></button><button id="resetTint">Restore job</button></div>
             <h2>Bar design</h2>
             <label>Texture<select id="barSurface"><option value="plain">Original</option><option value="silk">Silk</option><option value="slash">Diagonal</option><option value="prism">Prism</option><option value="segments">Segments</option></select></label>
             <label>Fill from<select id="barOrigin"><option value="left">Left</option><option value="right">Right</option><option value="middle">Center</option></select></label>
@@ -760,7 +778,7 @@ body.detached.transparent{background:transparent}
           <h2>Color &amp; transparency</h2>
           <div id="palettes" aria-label="Color presets"><button data-palette="glacier">Glacier</button><button data-palette="rose">Rose</button><button data-palette="amber">Amber</button></div>
           <label>Bar colors<select id="barMode"><option value="job">By job</option><option value="role">By role</option><option value="solid">Single color</option></select></label>
-          <div id="colors"><label>Bar<input type="color" id="barColor"></label><label>Accent<input type="color" id="accent"></label><label>Panel<input type="color" id="baseColor"></label><label>Text<input type="color" id="ink"></label></div>
+          <div id="colors"><label>Bar<button class="colorChip" aria-haspopup="dialog" id="barColor" aria-label="Bar color"></button></label><label>Accent<button class="colorChip" aria-haspopup="dialog" id="accent" aria-label="Accent color"></button></label><label>Panel<button class="colorChip" aria-haspopup="dialog" id="baseColor" aria-label="Panel color"></button></label><label>Text<button class="colorChip" aria-haspopup="dialog" id="ink" aria-label="Text color"></button></label></div>
           <label><span>Background</span><output for="opacity" data-unit="%"></output><input id="opacity" type="range" min="0" max="100" step="5"></label>
           <label><span>Bars</span><output for="barOpacity" data-unit="%"></output><input id="barOpacity" type="range" min="0" max="100" step="5"></label>
           <label><span>Corners</span><output for="rounding" data-unit=" px"></output><input id="rounding" type="range" min="0" max="18" step="1"></label>
@@ -768,6 +786,19 @@ body.detached.transparent{background:transparent}
         </section>
         <section id="logs" role="tabpanel" aria-labelledby="logsTab" hidden>
           <h2>FFLogs connection</h2>
+          <details id="ffGuide">
+            <summary>Set up FFLogs · V1 or V2</summary>
+            <p>Install Node.js 22+ and sign in to FFLogs in your browser. Choose one method. Close the old helper before switching and leave the new one running.</p>
+            <b>V1 · Personal key (legacy)</b>
+            <p>In FFLogs account settings, find V1 · REST API and generate or copy your personal key if available. Run <code>Start-FFLogs.cmd</code>.</p>
+            <b>V2 · API client</b>
+            <p>At <code>https://www.fflogs.com/api/clients/</code> create a client for public data. Keep it confidential. Run <code>Start-FFLogs-V2.cmd</code> and enter the client ID and secret in the launcher only.</p>
+            <b>Connect the ACT overlay</b>
+            <p>Set the MiniParse URL to <code>http://127.0.0.1:17362/Aetherglass.html</code> and reload. File and helper URLs store preferences separately.</p>
+            <p><b>V1</b> · Return here, paste the key below and click Test Connection. Closing the helper clears the key.</p>
+            <p><b>V2</b> · Look for “V2 configured” below. Leave the V1 field empty. Testing a valid V1 key switches this session to V1.</p>
+            <p>Start a pull and reopen this tab. Check that encounters load, choose the boss and difficulty, then click Link encounter. For adjusted metrics, paste a public report URL with a numbered fight and click Load fight metrics.</p>
+          </details>
         <div id="ffBox">
           <div id="ffAuth" hidden>
             <label for="ffKey">FFLogs API key <span>V1 · REST API</span></label>
@@ -831,6 +862,15 @@ body.detached.transparent{background:transparent}
     <canvas id="confetti" aria-hidden="true"></canvas>
   </div>
 </main>
+<dialog id="colorEditor" aria-labelledby="colorHeading">
+  <strong id="colorHeading"></strong>
+  <div id="colorSamples"></div>
+  <div class="colorLine"><i id="colorPreview"></i><input id="colorHex" aria-label="Hex color" placeholder="#RRGGBB" autocomplete="off" spellcheck="false"></div>
+  <label>Red<input type="range" max="255"><span></span></label>
+  <label>Green<input type="range" max="255"><span></span></label>
+  <label>Blue<input type="range" max="255"><span></span></label>
+  <div class="colorLine"><button id="colorCancel">Cancel</button><button id="colorApply">Apply</button></div>
+</dialog>
 <aside id="recordWindow" hidden>
     <div id="recordCard">
       <button id="dismissRecord" aria-label="Dismiss record">×</button>
@@ -1593,7 +1633,7 @@ function boardSettings(fight) {
   $('ffControls').hidden=true;
   const state=$('ffState');
   if(DEMO) {state.textContent='Simulated FFLogs rDPS places for each job. N/A means no public rank.';return}
-  if(!hosted) {state.textContent='Run Start-FFLogs.cmd and open http://127.0.0.1:17362/Aetherglass.html to enter a V1 key.';return}
+  if(!hosted) {state.textContent='Run Start-FFLogs.cmd (V1) or Start-FFLogs-V2.cmd (V2) and open http://127.0.0.1:17362/Aetherglass.html.';return}
   $('ffHint').textContent=connection.mode==='v2'
     ?'V2 configured. A successful test switches to V1 for this session.'
     :'A successful test keeps the key until you close the helper.';
@@ -2958,6 +2998,7 @@ function syncStudio(){
   for(const key of ['barSurface','barOrigin','panelArt','titleTrim']) meter.dataset[key]=opts[key];
   const job=$('mixJob').value;
   $('mixTint').value=opts.jobTints[job]||'#'+colors[job].split(',').map(n=>Number(n).toString(16).padStart(2,'0')).join('');
+  for(const chip of document.querySelectorAll('.colorChip')) chip.style.backgroundColor=chip.value;
   $('resetTint').disabled=!opts.jobTints[job];
   $('swatches').replaceChildren(...celebrationColors(opts.partyPalette,opts.accent).map(color=>{
     const chip=el('i');chip.style.background=color;return chip;
@@ -3045,7 +3086,7 @@ function setupStudio(){
 
 const {setupUpdates,syncUpdates,updateNotice}=(()=>{
 // Public metadata only. Never follow an API-provided URL or render release HTML.
-const installedTag='v1.4.2-beta';
+const installedTag='v1.4.3-beta';
 const releasesHome='https://github.com/ToxicRayquaza/Aetherglass-Overlay/releases';
 const releasesAPI='https://api.github.com/repos/ToxicRayquaza/Aetherglass-Overlay/releases?per_page=100';
 const updatePeriod=6*3600000;
@@ -3121,7 +3162,7 @@ function syncUpdates(){
   updateNotice();
 }
 function setupUpdates(){
-  $('installed').textContent='Aetherglass 1.42 Beta · '+installedTag;
+  $('installed').textContent='Aetherglass 1.43 Beta · '+installedTag;
   try{
     const state=JSON.parse(localStorage.getItem(storageKey+'-updates'));
     if(releaseNumber(state?.skipTag))skipTag=state.skipTag;
@@ -3219,7 +3260,7 @@ function setting(id,value) {
   } else if(id==='personalTheme'){
     if(typeof value==='string' && Object.prototype.hasOwnProperty.call(barThemes.names,value)) opts.personalTheme=value;
   } else if(input.type==='checkbox') opts[id]=value===true;
-  else if(input.type==='color') {
+  else if(input.classList.contains('colorChip')) {
     if(/^#[a-f0-9]{6}$/i.test(value)) opts[id]=value;
   } else if(input.tagName==='SELECT') {
     if([...input.options].some(o=>o.value===String(value))) opts[id]=id==='size'?Number(value):value;
@@ -3943,6 +3984,62 @@ if(hosted) setupConnection();
     b.addEventListener('focus',()=>{if(b.matches(':focus-visible'))show()});
     for(const name of ['mouseleave','blur','click'])b.addEventListener(name,()=>tip.hidden=true);
   }
+})();
+
+;
+// Keep color selection in the overlay's document. Only Apply changes preferences.
+(function setupColorEditor(){
+  const dialog=$('colorEditor'),hex=$('colorHex'),apply=$('colorApply');
+  const sliders=[...dialog.querySelectorAll('input[type=range]')];
+  let active;
+  function previewColor(value){
+    const digits=value.trim().replace(/^#/,'');
+    const valid=/^[0-9a-f]{6}$/i.test(digits);
+    apply.disabled=!valid;
+    hex.setAttribute('aria-invalid',String(!valid));
+    if(!valid)return;
+    $('colorPreview').style.backgroundColor='#'+digits;
+    sliders.forEach((slider,i)=>{
+      slider.value=parseInt(digits.slice(i*2,i*2+2),16);
+      slider.nextElementSibling.textContent=slider.value;
+    });
+  }
+  function choose(value){
+    hex.value=value;
+    previewColor(value);
+  }
+  for(const chip of document.querySelectorAll('.colorChip')) chip.onclick=()=>{
+    active=chip;
+    $('colorHeading').textContent=chip.getAttribute('aria-label');
+    choose(chip.value);
+    const rect=$('meter').getBoundingClientRect();
+    Object.assign(dialog.style,{left:rect.left+'px',top:rect.top+'px',
+      right:(innerWidth-rect.right)+'px',bottom:(innerHeight-rect.bottom)+'px',
+      maxWidth:rect.width+'px',maxHeight:rect.height+'px'});
+    dialog.showModal();
+    hex.focus();
+    hex.select();
+  };
+  for(const value of ['#ffffff','#abb5c6','#171e2c','#000000','#ff7282','#ffb462',
+      '#ffda91','#90e5a7','#8ae3e3','#58b5e0','#bd99ff','#ffb5c9']){
+    const sample=document.createElement('button');
+    sample.style.backgroundColor=value;
+    sample.setAttribute('aria-label',value);
+    sample.onclick=()=>choose(value);
+    $('colorSamples').append(sample);
+  }
+  for(const slider of sliders)slider.oninput=()=>choose('#'+sliders.map(
+    node=>Number(node.value).toString(16).padStart(2,'0')).join(''));
+  hex.oninput=()=>previewColor(hex.value);
+  hex.onkeydown=e=>{if(e.key==='Enter')apply.click()};
+  dialog.onkeydown=e=>{if(e.key==='Escape')e.stopPropagation()};
+  $('colorCancel').onclick=()=>dialog.close();
+  apply.onclick=()=>{
+    active.value='#'+hex.value.trim().replace(/^#/,'').toLowerCase();
+    dialog.close();
+    active.dispatchEvent(new Event('input',{bubbles:true}));
+  };
+  window.addEventListener('resize',()=>{if(dialog.open)dialog.close()});
 })();
 
 document.body.classList.add('demo');

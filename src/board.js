@@ -207,7 +207,7 @@ function boardSettings(fight) {
   $('ffControls').hidden=true;
   const state=$('ffState');
   if(DEMO) {state.textContent='Simulated FFLogs rDPS places for each job. N/A means no public rank.';return}
-  if(!hosted) {state.textContent='Run Start-FFLogs.cmd and open http://127.0.0.1:17362/Aetherglass.html to enter a V1 key.';return}
+  if(!hosted) {state.textContent='Run Start-FFLogs.cmd (V1) or Start-FFLogs-V2.cmd (V2) and open http://127.0.0.1:17362/Aetherglass.html.';return}
   $('ffHint').textContent=connection.mode==='v2'
     ?'V2 configured. A successful test switches to V1 for this session.'
     :'A successful test keeps the key until you close the helper.';

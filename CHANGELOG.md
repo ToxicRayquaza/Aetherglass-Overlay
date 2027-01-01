@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.43 Beta (v1.4.3-beta)
+
+- Open Settings → FFLogs for V1 and V2 setup, credential handling and encounter linking.
+- Pick colors inside the overlay with swatches, RGB sliders or hex codes. Apply saves the change and Cancel keeps your previous color.
+- From 1.42, install outside combat using the local helper or Update.cmd. Restart the helper and reload your overlays without changing URLs.
+
 ## 1.42 Beta (v1.4.2-beta)
 
 - Approve future updates under Settings → Updates with the local helper, or run Update.cmd for file overlays. Requires Node.js 22+.

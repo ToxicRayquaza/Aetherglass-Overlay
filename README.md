@@ -19,6 +19,6 @@ A customizable Final Fantasy XIV damage and healing meter for Advanced Combat Tr
 
 ## Update
 
-- **1.41 or earlier** — Close the helper, extract the 1.42 ZIP over the files in the same folder, restart any helper and reload both overlays. Keep your ACT URLs unchanged to retain preferences, profiles and custom audio.
+- **1.41 or earlier** — Close the helper, extract the latest ZIP over the files in the same folder, restart any helper and reload both overlays. Keep your ACT URLs unchanged to retain preferences, profiles and custom audio.
 - **1.42 onward** — Under **Settings → Updates**, check manually or enable six-hour checks. With the local helper, choose **Details → Install** outside combat. No FFLogs key is needed. With a file overlay, run **Update.cmd** from the installation folder (Node.js 22+) and confirm the version.
 - Restart any helper and reload both overlays when ready. Session history resets and temporary API keys need re-entry after a helper restart. Updates cover the overlay pages and helper runtime. Use the ZIP for changes to ACT's optional C# plugin, launchers or developer files.

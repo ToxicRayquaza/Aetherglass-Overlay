@@ -43,7 +43,7 @@ function setting(id,value) {
   } else if(id==='personalTheme'){
     if(typeof value==='string' && Object.prototype.hasOwnProperty.call(barThemes.names,value)) opts.personalTheme=value;
   } else if(input.type==='checkbox') opts[id]=value===true;
-  else if(input.type==='color') {
+  else if(input.classList.contains('colorChip')) {
     if(/^#[a-f0-9]{6}$/i.test(value)) opts[id]=value;
   } else if(input.tagName==='SELECT') {
     if([...input.options].some(o=>o.value===String(value))) opts[id]=id==='size'?Number(value):value;
@@ -767,4 +767,60 @@ if(hosted) setupConnection();
     b.addEventListener('focus',()=>{if(b.matches(':focus-visible'))show()});
     for(const name of ['mouseleave','blur','click'])b.addEventListener(name,()=>tip.hidden=true);
   }
+})();
+
+;
+// Keep color selection in the overlay's document. Only Apply changes preferences.
+(function setupColorEditor(){
+  const dialog=$('colorEditor'),hex=$('colorHex'),apply=$('colorApply');
+  const sliders=[...dialog.querySelectorAll('input[type=range]')];
+  let active;
+  function previewColor(value){
+    const digits=value.trim().replace(/^#/,'');
+    const valid=/^[0-9a-f]{6}$/i.test(digits);
+    apply.disabled=!valid;
+    hex.setAttribute('aria-invalid',String(!valid));
+    if(!valid)return;
+    $('colorPreview').style.backgroundColor='#'+digits;
+    sliders.forEach((slider,i)=>{
+      slider.value=parseInt(digits.slice(i*2,i*2+2),16);
+      slider.nextElementSibling.textContent=slider.value;
+    });
+  }
+  function choose(value){
+    hex.value=value;
+    previewColor(value);
+  }
+  for(const chip of document.querySelectorAll('.colorChip')) chip.onclick=()=>{
+    active=chip;
+    $('colorHeading').textContent=chip.getAttribute('aria-label');
+    choose(chip.value);
+    const rect=$('meter').getBoundingClientRect();
+    Object.assign(dialog.style,{left:rect.left+'px',top:rect.top+'px',
+      right:(innerWidth-rect.right)+'px',bottom:(innerHeight-rect.bottom)+'px',
+      maxWidth:rect.width+'px',maxHeight:rect.height+'px'});
+    dialog.showModal();
+    hex.focus();
+    hex.select();
+  };
+  for(const value of ['#ffffff','#abb5c6','#171e2c','#000000','#ff7282','#ffb462',
+      '#ffda91','#90e5a7','#8ae3e3','#58b5e0','#bd99ff','#ffb5c9']){
+    const sample=document.createElement('button');
+    sample.style.backgroundColor=value;
+    sample.setAttribute('aria-label',value);
+    sample.onclick=()=>choose(value);
+    $('colorSamples').append(sample);
+  }
+  for(const slider of sliders)slider.oninput=()=>choose('#'+sliders.map(
+    node=>Number(node.value).toString(16).padStart(2,'0')).join(''));
+  hex.oninput=()=>previewColor(hex.value);
+  hex.onkeydown=e=>{if(e.key==='Enter')apply.click()};
+  dialog.onkeydown=e=>{if(e.key==='Escape')e.stopPropagation()};
+  $('colorCancel').onclick=()=>dialog.close();
+  apply.onclick=()=>{
+    active.value='#'+hex.value.trim().replace(/^#/,'').toLowerCase();
+    dialog.close();
+    active.dispatchEvent(new Event('input',{bubbles:true}));
+  };
+  window.addEventListener('resize',()=>{if(dialog.open)dialog.close()});
 })();

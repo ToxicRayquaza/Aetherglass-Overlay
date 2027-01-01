@@ -58,6 +58,32 @@ const {pathToFileURL}=require('node:url');
     assert.equal(await p.inputValue('#barOrigin'),['right','middle','left'][i]);
   }
   assert(await p.isDisabled('#loadLook'));
+  await p.click('#logsTab');
+  await p.click('#ffGuide summary');
+  for(const text of ['Start-FFLogs.cmd','Start-FFLogs-V2.cmd','Link encounter'])
+    assert((await p.innerText('#ffGuide')).includes(text));
+  await p.click('#styleTab');
+  assert.equal(await p.locator('input[type=color]').count(),0);
+  for(const id of ['mixTint','barColor','ink','accent','baseColor']){
+    const chip=p.locator('#'+id);
+    await chip.evaluate(el=>el.scrollIntoView({block:'center'}));
+    await chip.click();
+    const before=await chip.evaluate(el=>el.value);
+    await p.click('#colorSamples button:nth-child(5)');
+    await p.locator('#colorEditor input[type=range]').first().press('Home');
+    assert.equal(await p.inputValue('#colorHex'),'#007282');
+    await p.keyboard.press('Escape');
+    assert.equal(await chip.evaluate(el=>el.value),before);
+    await chip.click();
+    await p.fill('#colorHex','invalid');
+    assert(await p.isDisabled('#colorApply'));
+    await p.fill('#colorHex','39DACA');
+    await p.evaluate(()=>render());
+    await p.click('#colorApply');
+    assert.equal(await chip.evaluate(el=>el.value),'#39daca');
+  }
+  await p.reload();
+  assert(await p.evaluate(()=>opts.accent==='#39daca'&&opts.barMode==='solid'&&opts.jobTints[$('mixJob').value]==='#39daca'));
   assert.deepEqual(errors,[]);
   console.log('PASS Style studio, profiles, safe alias, job colors, privacy, 26 tiles and small screen');
  }finally{await browser.close()}
