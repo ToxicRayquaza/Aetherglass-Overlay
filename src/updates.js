@@ -1,6 +1,6 @@
 const {setupUpdates,syncUpdates,updateNotice}=(()=>{
 // Public metadata only. Never follow an API-provided URL or render release HTML.
-const installedTag='v1.4.0-beta';
+const installedTag='v1.4.1-beta';
 const releasesHome='https://github.com/ToxicRayquaza/Aetherglass-Overlay/releases';
 const releasesAPI='https://api.github.com/repos/ToxicRayquaza/Aetherglass-Overlay/releases?per_page=100';
 const updatePeriod=6*3600000;
@@ -71,7 +71,7 @@ function syncUpdates(){
   nextCheck=Date.now()+5000;
 }
 function setupUpdates(){
-  $('installed').textContent='Aetherglass · '+installedTag;
+  $('installed').textContent='Aetherglass 1.41 Beta · '+installedTag;
   try{
     const state=JSON.parse(localStorage.getItem(storageKey+'-updates'));
     if(releaseNumber(state?.skipTag))skipTag=state.skipTag;

@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.41 Beta (v1.4.1-beta)
+
+- Drag the bottom-right grip to resize the meter and scale its contents. Double-click to reset.
+- Settings scrolls within the same frame as combat and idle views.
+- Dropdowns open inside the meter and footer controls show short hints.
+- Shortened installation and usage instructions.
+
 ## 1.4.0-beta
 
 - Optional GitHub release prompts with stable and beta channels, snooze and per-version dismissal. Downloads and installation remain manual.

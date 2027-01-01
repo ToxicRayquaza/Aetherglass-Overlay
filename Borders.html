@@ -498,6 +498,18 @@ body.detached.transparent{background:transparent}
 @media(max-height:360px){#raidHud{max-height:22vh;overflow:auto}}
 #tabs button{min-width:0}
 
+#meter:not(.folded){height:var(--frameHeight,100vh)}
+#meter:not(.folded) #content,#meter.editing #panel,#meter.editing #settings{flex:1 1 auto}
+.resizeGrip{position:absolute;right:0;bottom:0;width:15px;height:15px;cursor:nwse-resize;touch-action:none;background:repeating-linear-gradient(135deg,transparent 0 3px,var(--ice) 3px 4px);clip-path:polygon(100% 0,100% 100%,0 100%)}
+.fixed .resizeGrip,.passing .resizeGrip,.folded .resizeGrip{display:none}
+.choices,.hintBox{position:fixed;z-index:1000;padding:4px;background:#101928;color:#eff6ff;border:1px solid #7293b4;border-radius:6px;box-shadow:0 3px 10px #0007;font:13px/1.35 system-ui}
+.hintBox{pointer-events:none;max-width:min(240px,95vw);padding:5px 9px}
+.choices{overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.choices button{display:block;text-align:left;width:100%;padding:7px;white-space:normal;overflow-wrap:anywhere;border-radius:3px}
+.choices button[aria-pressed=true]{background:#25425b;color:#a5f3ff}
+.choices button:hover,.choices button:focus-visible{background:#375370}
+.choices button:disabled{opacity:.45}
+
 body{min-height:100vh;background:radial-gradient(ellipse at 50% 0,#243853,#0c1321 66%);padding:4vh 15px}
 main{max-width:780px;margin:auto}
 h1{color:var(--ice);font-size:12px;text-transform:uppercase;letter-spacing:.22em;text-align:center}
@@ -525,7 +537,7 @@ p{font-size:13px;color:#b2c2d9;text-align:center}
 @media(max-width:500px){#gallery{grid-template-columns:repeat(3,1fr)}#gallery figure .job{width:64px;height:64px}figure .job:not([data-border]){padding:10px}}
 </style>
 <main>
-<h1>Aetherglass &nbsp; / &nbsp; 1.4 Beta</h1>
+<h1>Aetherglass &nbsp; / &nbsp; 1.41 Beta</h1>
 <div class="controls"><h2>Job icon borders</h2><button id="actual" aria-pressed="false">Meter size</button><label>Job &nbsp;<select id="job"></select></label></div>
 <div id="gallery"></div>
 <div class="controls"><h2>Personal best</h2>

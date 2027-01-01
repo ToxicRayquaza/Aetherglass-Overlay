@@ -621,3 +621,150 @@ setupUpdates();
 records.setup();
 applySettings(true);
 if(hosted) setupConnection();
+
+;(()=>{
+  const frame=$('meter'), grip=el('button','resizeGrip',''), menu=el('div','choices',''), tip=el('div','hintBox','');
+  grip.setAttribute('aria-label','Drag to resize. Double-click to fit the window.');
+  menu.hidden=tip.hidden=true;
+  tip.setAttribute('role','tooltip');
+  frame.append(grip);
+  document.body.append(menu,tip);
+  const key=storageKey+'-height';
+  function height(h){
+    frame.style.setProperty('--frameHeight',h?h+'px':'100vh');
+    try{localStorage.setItem(key,String(h))}catch{}
+  }
+  try{const h=Number(localStorage.getItem(key));if(h>=300)height(h)}catch{}
+  function resize(w,h,scale){
+    opts.width=Math.min(900,Math.max(300,Math.round(w/10)*10));
+    opts.scale=Math.min(145,Math.max(75,Math.round(scale/5)*5));
+    height(h===0?0:Math.max(300,Math.round(h)));
+    applySettings(true);
+  }
+  // OverlayPlugin can consume the outer corner itself. Follow its viewport
+  // during a native resize, using the starting scale to avoid rounding drift.
+  let start,settle,previousWidth=innerWidth;
+  window.addEventListener('resize',()=>{
+    if(!DEMO && window.OverlayPluginApi && !frame.classList.contains('fixed') && previousWidth>0 && innerWidth>0 && innerHeight>0){
+      start ||= {width:previousWidth,scale:opts.scale};
+      resize(innerWidth,0,start.scale*innerWidth/start.width);
+      clearTimeout(settle);
+      settle=setTimeout(()=>start=null,350);
+    }
+    previousWidth=innerWidth;
+  });
+  grip.onpointerdown=e=>{
+    if(e.button!==0)return;
+    const {width,height}=frame.getBoundingClientRect(), scale=opts.scale;
+    grip.setPointerCapture(e.pointerId);
+    grip.onpointermove=m=>{
+      if(!grip.hasPointerCapture(m.pointerId))return;
+      const w=Math.min(innerWidth,width+(m.clientX-e.clientX)*(DEMO&&!frame.style.left?2:1));
+      resize(w,Math.min(innerHeight,height+m.clientY-e.clientY),scale*w/width);
+    };
+    grip.onlostpointercapture=()=>grip.onpointermove=null;
+  };
+  grip.ondblclick=()=>resize(defaults.width,0,100);
+  grip.onkeydown=e=>{
+    if(!e.key.startsWith('Arrow'))return;
+    e.preventDefault();
+    const dx=Number(e.key==='ArrowRight')-Number(e.key==='ArrowLeft');
+    resize(frame.offsetWidth+dx*20,frame.offsetHeight+20*((e.key==='ArrowDown')-(e.key==='ArrowUp')),opts.scale+5*dx);
+  };
+
+  // Render choices inside the overlay. CEF popup windows can lose focus on repaint.
+  let owner;
+  function close(){
+    if(owner)owner.setAttribute('aria-expanded','false');
+    owner=null;
+    menu.hidden=true;
+    menu.replaceChildren();
+  }
+  function open(input){
+    close();
+    tip.hidden=true;
+    input.focus({preventScroll:true});
+    owner=input;
+    input.setAttribute('aria-expanded','true');
+    const bounds=frame.getBoundingClientRect(), r=input.getBoundingClientRect();
+    const width=Math.min(310,bounds.width-12);
+    const below=bounds.bottom-r.bottom, above=r.top-bounds.top;
+    Object.assign(menu.style,{width:width+'px',left:Math.max(bounds.left+5,r.right-width)+'px',
+      maxHeight:Math.min(270,Math.max(above,below)-4)+'px'});
+    let current;
+    for(const option of input.options){
+      if(option.hidden)continue;
+      const b=el('button','',option.text);
+      b.disabled=option.disabled;
+      if(option.selected){b.setAttribute('aria-pressed','true');current=b}
+      b.onclick=()=>{
+        if(input.disabled||!input.contains(option)){close();return}
+        const changed=!option.selected;
+        option.selected=true;
+        close();
+        input.focus({preventScroll:true});
+        if(changed)for(const name of ['input','change'])input.dispatchEvent(new Event(name,{bubbles:true}));
+      };
+      menu.append(b);
+    }
+    menu.hidden=false;
+    menu.style.top=(below>=above?r.bottom+1:r.top-menu.offsetHeight-1)+'px';
+    const selected=current&&!current.disabled?current:menu.querySelector(':enabled');
+    selected?.focus({preventScroll:true});
+    menu.scrollTop=selected?selected.offsetTop-menu.clientHeight/2:0;
+  }
+  for(const input of frame.querySelectorAll('select')){
+    input.setAttribute('aria-expanded','false');
+    input.addEventListener('mousedown',e=>{
+      if(e.button===0){e.preventDefault();owner===input?close():open(input)}
+    });
+    input.addEventListener('keydown',e=>{
+      if(['Enter',' ','ArrowDown','ArrowUp','F4'].includes(e.key)){e.preventDefault();open(input)}
+    });
+  }
+  document.addEventListener('pointerdown',e=>{
+    tip.hidden=true;
+    if(owner&&!menu.contains(e.target)&&owner!==e.target)close();
+  },true);
+  document.addEventListener('keydown',e=>{
+    if(!owner)return;
+    if(['Escape','Tab'].includes(e.key)){
+      owner.focus({preventScroll:true});close();
+      if(e.key==='Escape'){e.stopPropagation();e.preventDefault()}
+    }else if(['ArrowDown','ArrowUp','Home','End'].includes(e.key)){
+      e.preventDefault();
+      const items=[...menu.querySelectorAll(':enabled')],i=items.indexOf(document.activeElement);
+      const n=e.key==='Home'?0:e.key==='End'?items.length-1:i+(e.key==='ArrowUp'?-1:1);
+      items[n]?.focus();
+    }
+  },true);
+  window.addEventListener('blur',close);
+  window.addEventListener('resize',close);
+  $('settings').addEventListener('scroll',()=>{tip.hidden=true;if(owner&&!owner.getClientRects().length)close()});
+  const hints={
+    pass:'Pass clicks to the game. Hold Ctrl+Shift to interact.',
+    lock:'Keep the meter in place and disable resizing.',
+    recent:'Review completed pulls and copy summaries.',
+    prefs:'Change combat, appearance and update settings.',
+    finishDemo:'End this simulated pull.',pause:'Pause or resume the demo.',
+    fold:'Collapse or expand the meter.'
+  };
+  const metrics={dps:'Damage per second',rdps:'Raid contribution DPS',ndps:'DPS without external buffs',adps:'DPS without selected single-target buffs',hps:'Healing per second',taken:'Damage taken'};
+  for(const b of frame.querySelectorAll('button')){
+    function show(){
+      if(owner||b.disabled)return;
+      const active=b.getAttribute('aria-pressed')==='true';
+      const msg=active&&b.id==='lock'?'Unlock moving and resizing.':active&&b.id==='pass'?'Restore mouse clicks.':
+        hints[b.id]||metrics[b.dataset.metric]||b.title||b.getAttribute('aria-label');
+      if(!msg)return;
+      tip.textContent=msg;
+      tip.hidden=false;
+      const r=b.getBoundingClientRect();
+      tip.style.left=Math.max(2,Math.min(r.right-tip.offsetWidth,innerWidth-tip.offsetWidth-2))+'px';
+      tip.style.top=(r.top>tip.offsetHeight+5?r.top-tip.offsetHeight-4:r.bottom+3)+'px';
+    }
+    b.addEventListener('mouseenter',show);
+    b.addEventListener('focus',()=>{if(b.matches(':focus-visible'))show()});
+    for(const name of ['mouseleave','blur','click'])b.addEventListener(name,()=>tip.hidden=true);
+  }
+})();
