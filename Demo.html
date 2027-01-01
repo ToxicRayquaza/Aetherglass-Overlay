@@ -815,7 +815,11 @@ body.detached.transparent{background:transparent}
           <div id="pairBox" hidden>
             <h2>Pair with your local helper</h2>
             <small>Optional · Run Start-FFLogs-V2.cmd with your client credentials. For V1 run Start-FFLogs.cmd and save the key in a browser at http://127.0.0.1:17362/Aetherglass.html. Paste only the helper window’s pairing code here. Pair again after reload.</small>
-            <input type="password" id="pairCode" maxlength="16" autocomplete="off" placeholder="Helper pairing code">
+            <div style="display:flex;align-items:center;gap:.4em">
+              <input type="password" id="pairCode" style="flex:1;min-width:0" maxlength="16" autocomplete="off" aria-label="Helper pairing code" placeholder="Helper pairing code">
+              <button type="button" class="copy" style="width:auto" id="pastePair" title="Paste pairing code from clipboard">Paste</button>
+            </div>
+            <small id="pasteStatus" role="status"></small>
             <button class="copy" id="pairButton">Pair and test</button>
           </div>
           <div id="ffHealth" role="status" aria-live="polite">
@@ -1654,10 +1658,34 @@ function setupConnection() {
   if(pagesMode){
     $('pairBox').hidden=false;
     $('autoHint').hidden=$('ffGuide').hidden=true;
+    const field=$('pairCode'), paste=$('pastePair'), status=$('pasteStatus');
+    const validCode=code=>/^[a-zA-Z0-9_-]{16}$/.test(code);
+    field.oninput=()=>{status.textContent=''};
+    paste.onclick=async()=>{
+      paste.disabled=$('pairButton').disabled=true;
+      field.readOnly=true;
+      try{
+        const code=(await navigator.clipboard.readText()).trim();
+        if(validCode(code)){
+          field.value=code;
+          status.textContent='Code pasted. Select Pair and test.';
+        }else{
+          status.textContent='Copy just the 16-character helper code and try again.';
+        }
+      }catch{
+        status.textContent='Clipboard unavailable. Press Ctrl+V or type the code.';
+        field.focus();
+        field.select();
+      }finally{
+        field.readOnly=false;
+        paste.disabled=$('pairButton').disabled=false;
+      }
+    };
     $('pairButton').onclick=()=>{
+      status.textContent='';
       const code=$('pairCode').value.trim();
       $('pairCode').value='';
-      if(!/^[a-zA-Z0-9_-]{16}$/.test(code)){
+      if(!validCode(code)){
         $('verifyHint').textContent='Enter the 16-character code from the helper window.';
         return;
       }
@@ -3206,7 +3234,7 @@ function setupStudio(){
 
 const {setupUpdates,syncUpdates,updateNotice}=(()=>{
 // Public metadata only. Never follow an API-provided URL or render release HTML.
-const installedTag='v1.4.7-beta';
+const installedTag='v1.4.8-beta';
 const releasesHome='https://github.com/ToxicRayquaza/Aetherglass-Overlay/releases';
 const releasesAPI='https://api.github.com/repos/ToxicRayquaza/Aetherglass-Overlay/releases?per_page=100';
 const updatePeriod=6*3600000;
@@ -3406,7 +3434,7 @@ function setupUpdates(){
     setupWeb();
     $('installed').nextElementSibling.textContent='Hosted versions come from GitHub Pages. Checks share normal browser headers with GitHub. Combat data and FFLogs credentials stay off GitHub.';
   }
-  $('installed').textContent='Aetherglass 1.46.1 Beta · '+installedTag;
+  $('installed').textContent='Aetherglass 1.46.2 Beta · '+installedTag;
   try{
     const state=JSON.parse(localStorage.getItem(storageKey+'-updates'));
     if(releaseNumber(state?.skipTag))skipTag=state.skipTag;
