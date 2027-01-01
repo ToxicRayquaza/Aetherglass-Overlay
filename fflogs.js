@@ -217,12 +217,12 @@ function offlineStatus(){
     if(!navigator.serviceWorker.controller)await navigator.serviceWorker.register('/aetherglass-worker.js');
     await navigator.serviceWorker.ready;
     if(await caches.match('/Aetherglass.html',{cacheName:'aetherglass-offline-v1'}))
-      label.textContent='Offline copy ready in this browser. FFLogs and installation require the helper.';
+      label.textContent='Offline copy ready in this browser. FFLogs requires the helper.';
   }
   check().catch(()=>{});
 }
 
-function companion(query=null,pairCode='') {
+function companion(query=null,pairCode='',devices=null) {
   const version=randomUUID();
   let testing=false;
   const status=()=>({mode:query?'v2':'none',version});
@@ -270,13 +270,15 @@ function companion(query=null,pairCode='') {
       if(req.method==='GET' && ['/','/Aetherglass.html','/Records.html'].includes(route)){
         const page=fs.readFileSync(path.join(__dirname,route==='/'?'Aetherglass.html':route.slice(1)),'utf8');
         res.setHeader('X-Aetherglass-Page','1');
-        return send(200,page.replace('</body>',()=>'<script>('+offlineStatus.toString()+')();</script></body>'),true);
+        return send(200,(devices?page.replace('<head>','<head><meta name="ag-desktop" content="1">'):page).replace('</body>',()=>'<script>('+offlineStatus.toString()+')();</script></body>'),true);
       }
       if(req.method==='GET' && route==='/Demo.html')
         return send(200,fs.readFileSync(path.join(__dirname,'Demo.html')),true);
       const web=req.headers.origin==='https://toxicrayquaza.github.io';
-      if(web){
-        if(!pairCode||!['/connection','/verify','/catalog','/rank','/parse','/personal-best'].includes(route))return send(403,{});
+      const preview=devices&&req.headers.origin==='http://'+host&&req.headers['x-ag-preview']==='1';
+      if(web||preview){
+        const auth=devices && ['/enroll','/challenge','/session'].includes(route);
+        if(!pairCode||!auth&&!['/connection','/verify','/catalog','/rank','/parse','/personal-best'].includes(route))return send(403,{});
         res.setHeader('Access-Control-Allow-Origin',req.headers.origin);
         res.setHeader('Vary','Origin');
         if(req.method==='OPTIONS'){
@@ -285,7 +287,14 @@ function companion(query=null,pairCode='') {
           res.setHeader('Access-Control-Allow-Private-Network','true');
           return send(204,{});
         }
-        if(req.headers['x-ag-pair']!==pairCode)return send(403,{});
+        const token=req.headers['x-ag-pair'];
+        if(auth){
+          if(req.method!=='POST'||req.headers['content-type']!=='application/json')return send(403,{});
+          let data='';for await(const chunk of req){data+=chunk;if(data.length>1024)return send(413,{})}
+          const reply=await devices.handle(route,JSON.parse(data),token===pairCode);
+          return reply?send(200,reply):send(403,{});
+        }
+        if(token!==pairCode&&!devices?.valid(token))return send(403,{});
       }
       if(req.method!=='POST' || (!web && req.headers.origin!=='http://'+host) ||
           req.headers['content-type']!=='application/json') return send(403,{});
@@ -324,6 +333,7 @@ function companion(query=null,pairCode='') {
       let input;
       try{input=JSON.parse(raw)}catch{return send(400,{})}
       if(route==='/install-update'){
+        if(devices)return send(403,{});
         if(req.headers['x-aetherglass']!=='install')return send(403,{});
         try{
           const backup=await require('./installer').install(input?.tag);

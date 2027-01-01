@@ -1,53 +1,44 @@
-# Aetherglass 1.5
+# Aetherglass 1.6
 
-A customizable FFXIV damage and healing meter for Advanced Combat Tracker on Windows. Square Enix prohibits third-party tools. In-game use carries account risk.
+A customizable Final Fantasy XIV combat meter for ACT. View damage, healing, alliance rankings and raid tools. [Try the demo](https://toxicrayquaza.github.io/Aetherglass-Overlay/Demo.html) or [read the release history](CHANGELOG.md).
 
-[Interactive demo](https://toxicrayquaza.github.io/Aetherglass-Overlay/Demo.html) · [Release history](CHANGELOG.md) · [Privacy](PRIVACY.md)
+## Install the meter
 
-## Install the hosted meter
+1. With ACT, FFXIV ACT Plugin and OverlayPlugin working, open **Plugins → OverlayPlugin → New → Custom → MiniParse**.
+2. Name it Aetherglass, start at 480 × 670 and paste `https://toxicrayquaza.github.io/Aetherglass-Overlay/` as its URL. Position it, then lock it in ACT. The basic meter needs no helper.
+3. For personal records, create another MiniParse overlay at 380 × 250 with `https://toxicrayquaza.github.io/Aetherglass-Overlay/Records.html`. Position and lock it. Use **Settings → Combat → Preview celebration** to test.
+4. Already hosted? Outside combat select **Settings → Updates → Check now → Update now**, then reload Records. Keep the same URLs. Update the Windows helper and ACT companion separately.
 
-1. Verify [ACT](https://advancedcombattracker.com/download.php) records FFXIV combat with the [FFXIV plugin](https://github.com/ravahn/FFXIV_ACT_Plugin) and enable [OverlayPlugin](https://github.com/OverlayPlugin/OverlayPlugin/releases).
-2. Under Plugins → OverlayPlugin.dll → New, select **Custom → MiniParse**. Name it Aetherglass and paste `https://toxicrayquaza.github.io/Aetherglass-Overlay/`. Start at 480 × 640. The basic meter works without Node.js or FFLogs.
-3. Optionally create a second MiniParse overlay named Aetherglass Records at `https://toxicrayquaza.github.io/Aetherglass-Overlay/Records.html` (380 × 250). Position both windows, lock them in ACT and try Settings → Combat → Personal best → Preview celebration.
+## Optional FFLogs desktop helper
 
-Choose a metric and click a player for details. Drag the bottom-right grip to resize or double-click to reset. Use Settings → Appearance for themes and Raid for progression tools.
+Download [Aetherglass 1.6 for Windows x64](https://github.com/ToxicRayquaza/Aetherglass-Overlay/releases/download/v1.6.0/Aetherglass-v1.6.0-Windows-x64.zip) and [SHA256SUMS.txt](https://github.com/ToxicRayquaza/Aetherglass-Overlay/releases/tag/v1.6.0). Compare the ZIP with `Get-FileHash .\Aetherglass-v1.6.0-Windows-x64.zip` in PowerShell before extracting. The EXE is unsigned. Keep Windows protection enabled.
 
-## Upgrade to 1.5
+Requires Windows 10/11 x64 with .NET Framework 4.8. Node.js 24.24.0 is included. No administrator access or separate Node installation is needed.
 
-- **Hosted** — Outside combat choose Settings → Updates → Check now → Update now, then reload Records. If ACT has a pinned version URL, use the two standard addresses above for future launches. Switching versions clears session history.
-- **Local or FFLogs users** — Use the full [1.5 ZIP](https://github.com/ToxicRayquaza/Aetherglass-Overlay/releases/download/v1.5.0/Aetherglass-v1.5.0.zip) for this upgrade. The old installer cannot replace the launcher or remove V1. Close the helper and extract to a new private folder. Keep the previous folder as a backup. For file-only use, browse to Aetherglass.html and Records.html in the extracted folder.
-- **Changing addresses** — Before switching, use Settings → Updates → Export settings. Import at the new address and reload. Keep exports private. Reselect custom audio and relink encounters. Staying on the same hosted or localhost origin preserves browser preferences.
+1. Close any earlier helper. Extract the ZIP into its own permanent, user-owned folder. Keep the old installation available. Run AetherglassHelper.exe. Closing the window minimizes it to the notification area. Right-click the tray icon and select Exit to quit.
+2. A saved 1.5 sign-in under the same Windows account is reused. Otherwise create a private V2 client at https://www.fflogs.com/api/clients/ with Public Client unchecked. Enter http://localhost as the required redirect. Aetherglass uses client credentials for public data and does not use the redirect.
+3. Paste the Client ID and Client secret **into the Windows app only**. For automatic login, check Save sign-in before choosing Connect. The helper saves both with current-user Windows DPAPI after FFLogs verifies them. Check for Running and Verified. With saving off, new credentials are for the current session only.
+4. Load the hosted meter above. Allow local network access only for the trusted site if asked. Remembered pairing trusts scripts sharing the GitHub Pages origin. See [Security](SECURITY.md) and [Privacy](PRIVACY.md) before enabling it.
+5. In the helper, click Copy pairing code. In the meter, open Settings → FFLogs, click Paste, check Remember this meter and click Pair and test. If clipboard access fails, use Ctrl+V. Confirm the request in Windows within 36 seconds. Only approve if you just asked to pair. Check the connection lights and Trusted status. Test connection makes a fresh FFLogs request.
+6. Enable **Reconnect automatically** for future sessions. A single helper remembers one meter. Approving a replacement invalidates the previous key and sessions.
+7. In ACT → Plugins → Plugin Listing, load the included AetherglassControls.cs after OverlayPlugin. Replace your older copy if already installed. Under AetherglassControls select Enable auto-launch, choose AetherglassHelper.exe and confirm the trusted path. This is optional. An older launcher selection cannot start the new EXE.
+8. In the helper select the tray and exit-with-ACT options if desired. Exit the helper from the tray, then restart ACT. Give the meter a few seconds to reconnect. Only a helper launched by ACT follows its lifetime. An already running helper is left alone.
 
-## Optional FFLogs V2
+## Local alternative
 
-1. Extract the 1.5 ZIP and install [Node.js 22+](https://nodejs.org/).
-2. Create a [V2 client](https://www.fflogs.com/api/clients/) with **Public Client unchecked**. Enter `http://localhost` as the required redirect URL. The client credentials flow does not use the redirect.
-3. Run **Start-FFLogs-V2.cmd**. Enter the client ID and secret only in the masked prompts. Leave the helper open.
-4. **Hosted** — In Settings → FFLogs paste only the temporary pairing code from the helper and click **Pair and test**. Repeat after each reload. Allow local network access if prompted.
-5. **Alternatively, for auto-launch** use `http://127.0.0.1:17362/Aetherglass.html` and `http://127.0.0.1:17362/Records.html`. Select **Test connection** and wait for **Offline copy ready** before closing the helper. Without cached startup, launch the helper before ACT.
+With the helper open use `http://127.0.0.1:17362/Aetherglass.html` and `http://127.0.0.1:17362/Records.html` for direct local access without pairing. Wait for Offline copy ready before closing the helper. Each origin has separate settings. Transfer preferences through **Settings → Updates → Export settings / Import settings**. Re-select custom audio and relink encounters. Check exports for names before sharing them.
 
-Both lights should turn green. If the helper light is red, check the running helper and pairing. If only the API light is red, check your credentials and retry Test connection.
+## Controls and recovery
 
-## Remember or forget credentials
+- Reconnect automatically restores a remembered connection when the meter loads. To pause, uncheck it. Reconnect opens a fresh session on demand. Manual pairing works without device storage until the meter reloads or the helper restarts.
+- Forget pairing deletes this browser's saved key. Revoke meter in Windows removes helper trust, expires active sessions and changes the pairing code. Use both to fully unpair. To disable launch, use Disable auto-launch in ACT.
+- Forget sign-in removes the shared Windows credential file and restarts the worker without credentials. To retire the setup, also revoke the meter and disable auto-launch. Revoke the client on FFLogs if it was disclosed.
+- Recent activity in the tray menu shows the last 25 local status messages in memory. If startup fails, check for another helper on port 17362. If verification fails, check credentials and connectivity. If device storage is blocked, leave Remember unchecked and pair manually.
+- If automatic ranks or import are missing, check the encounter, difficulty, home world and current job. Adjusted DPS requires enriched data or a matching public upload after combat. The helper does not upload your logs.
+- ACT and third-party tools carry account risk under Square Enix rules. This project is independent of Square Enix, ACT and FFLogs.
 
-- Answer **Y** to encrypt both fields on this PC with Windows DPAPI under your Windows account. Press Enter for session only. Saved data lives in `%LOCALAPPDATA%\Aetherglass\fflogs-v2.dpapi`, outside your installation. Only save on a trusted account. Programs running as you can decrypt it.
-- Saving happens before verification. To correct a typo, rotate or remove credentials, close the helper, run **Forget-FFLogs-V2.cmd** and confirm with **Y**. Restart to enter replacements. This affects all copies using this Windows account. Revoke any exposed secret on FFLogs.
-- If both FFLOGS_CLIENT_ID and FFLOGS_CLIENT_SECRET are already configured in the environment they are used when no file exists. Remove those separately to see the prompts.
+## Build from source
 
-## Start with ACT
+The source folder includes the meter, ACT companion, legacy local edition and test scripts. For development only, install Python 3 and Node.js 22+ on Windows x64 with .NET Framework 4.8. Run `node build.js` and `node pages.js` from the source folder. Download [the official Windows x64 Node.js archive](https://nodejs.org/dist/v24.24.0/node-v24.24.0-win-x64.zip) as `runtime/node.zip` and run `python windows/build.py`. The script checks the pinned SHA-256 before it builds `dist/windows/AetherglassHelper.exe` using the Windows compiler. Third-party runtime terms are in NODE-LICENSE.txt.
 
-1. Use the localhost addresses above and wait for Offline copy ready. Save credentials for unattended sign-in or expect prompts each time.
-2. In ACT → Plugins → Plugin Listing disable the old AetherglassControls entry if present. Add or enable this folder’s **AetherglassControls.cs** once, after OverlayPlugin. Restart ACT if replacing a loaded companion.
-3. In Plugins → AetherglassControls click **Enable auto-launch**, select **Start-FFLogs-V2.cmd** from this trusted folder and confirm. Approve it again even if you used an older launcher.
-4. Close the manual helper and reload the cached localhost meter. The companion skips startup when port 17362 is occupied. Check both lights again. If the meter cannot load, start the helper manually and refresh the cache.
-5. **Disable auto-launch** in the same tab stops future launches. Close a running helper separately. Disabling does not delete saved credentials.
-
-For footer lock and click-through controls, load the same companion after OverlayPlugin. Hold Ctrl+Shift to interact during click-through.
-
-## Ranks and adjusted damage
-
-Enable the rank column under Combat and **Detect encounter for ranks** under FFLogs. The badge shows the public All Stars rank for the current job and boss. If detection is uncertain, link the correct boss and difficulty manually. Link the encounter for personal-best comparisons.
-
-Enable rDPS, nDPS or aDPS in Combat and **Auto-load adjusted DPS** in FFLogs. Standard ACT needs a public clear in FFLogs character history. The helper checks for about three minutes after combat, matching character, world, job, encounter, difficulty, start time (within 15 seconds) and duration (within 10 seconds). Keep your clock synced. Missing values show N/A. For late or ambiguous results paste a public report URL with a numbered fight and click **Load fight metrics**.
-
-Aetherglass sends identifiers to FFLogs for lookups even with names hidden. It does not upload combat logs.
+Run `node --test tests/*.test.js` in a shell with glob support. The browser suites use playwright-core, ws and CHROME_PATH pointing to Chromium. Run each tests/*browser.js in sequence with port 17362 free. The desktop suite intercepts the hosted URL locally and uses simulated FFLogs and ACT data.

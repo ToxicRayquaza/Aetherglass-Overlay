@@ -218,32 +218,39 @@
         <section id="logs" role="tabpanel" aria-labelledby="logsTab" hidden>
           <h2>FFLogs connection</h2>
           <div id="pairBox" hidden>
-            <h2>Pair with your local helper</h2>
-            <small>Optional · Run Start-FFLogs-V2.cmd with your client credentials. Paste only the helper window’s pairing code here. Pair again after reload.</small>
+            <div id="pairEntry"><h2>Pair with your local helper</h2>
+            <small>Copy the code from Aetherglass Helper. Approve a remembered meter in Windows.</small>
             <div style="display:flex;align-items:center;gap:.4em">
               <input type="password" id="pairCode" style="flex:1;min-width:0" maxlength="16" autocomplete="off" aria-label="Helper pairing code" placeholder="Helper pairing code">
               <button type="button" class="copy" style="width:auto" id="pastePair" title="Paste pairing code from clipboard">Paste</button>
             </div>
             <small id="pasteStatus" role="status"></small>
+            <label>Remember this meter<input type="checkbox" id="trustDevice"></label>
             <button class="copy" id="pairButton">Pair and test</button>
+            </div>
+            <div id="devicePanel" hidden>
+              <label>Reconnect automatically<input type="checkbox" id="resumeDevice"></label>
+              <div style="display:flex;gap:.5em"><button class="copy" id="resumeNow">Reconnect</button>
+              <button class="copy" id="forgetDevice">Forget pairing</button></div>
+            </div>
+            <small id="deviceState" role="status"></small>
           </div>
           <div id="ffHealth" role="status" aria-live="polite">
             <div>Local helper <strong id="helperLight">Not connected</strong></div>
             <div>FFLogs API <strong id="apiLight">Not connected</strong></div>
+            <div id="deviceRow" style="display:none">Meter pairing <strong id="deviceLight">Manual</strong></div>
           </div>
           <button type="button" class="copy" id="verifyLogs">Test connection</button>
           <small id="verifyHint"></small>
-          <small id="autoHint">Auto-launch is optional. In ACT → Plugins → AetherglassControls, select Enable auto-launch and choose Start-FFLogs-V2.cmd.</small>
+          <small id="autoHint">Auto-launch is optional. In ACT → Plugins → AetherglassControls, select Enable auto-launch and choose AetherglassHelper.exe.</small>
           <details id="ffGuide">
             <summary>Set up FFLogs V2 · Save sign-in &amp; auto-launch</summary>
-            <p>Install Node.js 22+. At <code>https://www.fflogs.com/api/clients/</code> create a client with Public Client unchecked. Use <code>http://localhost</code> for the required redirect. Public data access does not use the redirect.</p>
-            <p>Close any previous helper. Open <code>Start-FFLogs-V2.cmd</code> and enter your client ID and secret only there. Leave the window open.</p>
-            <b>Remember on this PC</b>
-            <p>Answer Y to encrypt both values for this Windows account with DPAPI. Enter skips saving. Only save on a trusted PC. To remove or change them, close the helper, run <code>Forget-FFLogs-V2.cmd</code> and confirm. Launch again to enter replacements.</p>
-            <b>Connect and verify</b>
-            <p>For local auto-launch use MiniParse at <code>http://127.0.0.1:17362/Aetherglass.html</code>. Click Test connection and check both lights. On GitHub Pages, paste only the temporary helper code and choose Pair and test after each reload. Preferences are separate by address.</p>
-            <b>Auto-launch in ACT · localhost only</b>
-            <p>Start manually once and wait for Offline copy ready. In ACT → Plugins → Plugin Listing load this ZIP’s AetherglassControls.cs once after OverlayPlugin. In AetherglassControls choose Enable auto-launch, select Start-FFLogs-V2.cmd in your trusted folder and confirm. Reload the localhost meter. Saved credentials skip the prompt. Use Disable auto-launch there to stop automatic starts.</p>
+            <p>At <code>https://www.fflogs.com/api/clients/</code> create a client with Public Client unchecked. Use <code>http://localhost</code> for the required redirect. Public data access does not use the redirect.</p>
+            <p>Close older helpers and open AetherglassHelper.exe. Enter both fields there and click Connect. Save sign-in encrypts both with Windows DPAPI. Forget sign-in removes them.</p>
+            <b>Hosted pairing</b>
+            <p>Copy the helper code and paste here. Select Remember this meter, then Pair and test. Confirm in Windows. Only trust the official site. Other pages on the same GitHub Pages origin share storage. Revoke access in the helper.</p>
+            <b>Automatic startup</b>
+            <p>Load the new AetherglassControls.cs after OverlayPlugin in ACT. Select Enable auto-launch and approve the EXE. Set tray and exit options in the helper. Reload the meter. Localhost skips pairing. Legacy command-line users can pair manually.</p>
             <p>Start a pull for automatic ranks. To override detection or use imports and personal bests, choose the boss and difficulty and click Link encounter. If a completed pull cannot be matched automatically, paste a public report URL with a numbered fight and click Load fight metrics.</p>
           </details>
         <div id="ffBox">

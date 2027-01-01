@@ -15,3 +15,7 @@ If a credential ever reaches GitHub, revoke it immediately even if the release i
 ## Hosted releases
 
 Configure GitHub Pages once for gh-pages, root. In a clean worktree of that branch keep the previously published versions. After packaging, run `node pages.js ../site` from main with that worktree as ../site. Review the generated diff and verify no previously released version changed. Commit the static files on gh-pages and push without forcing. GitHub automatically builds and deploys the branch. Check the public root, Records.html, version.json and the versioned meter before announcing availability. Use a new tag for every change to versioned pages because browsers cache those URLs.
+
+## Desktop package
+
+Follow README.md to build the Windows executable from the same commit. Run `python windows/package.py` from the repository root and add the resulting Windows ZIP digest to the external SHA256SUMS.txt. Verify the embedded resource hashes, Node license, archive paths and both ZIPs before publishing. The legacy runtime JSON cannot update the native executable or companion.

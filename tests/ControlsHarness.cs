@@ -68,7 +68,7 @@ namespace RainbowMage.OverlayPlugin {
             if(config.IsClickThru) throw new Exception("Origin");
             config.Url="https://toxicrayquaza.github.io/Aetherglass-Overlay/";
             api.Send("loaded");
-            if(api.receiver.Last!=null)throw new Exception("Hosted auto-launch");
+            if(!api.receiver.Last.Contains("Launch('off')"))throw new Exception("Hosted auto-launch");
             api.Send("lock");
             if(!config.IsLocked)throw new Exception("Hosted lock");
             api.Send("unlock");
@@ -84,7 +84,7 @@ namespace RainbowMage.OverlayPlugin {
             config.Url="https://example.org/Aetherglass.html";
             api.Send("loaded");
             if(bridge.TestStarts!=0)throw new Exception("Untrusted source");
-            config.Url="http://127.0.0.1:17362/Aetherglass.html";
+            config.Url="https://toxicrayquaza.github.io/Aetherglass-Overlay/versions/v1.6.0/Aetherglass.html";
             api.Send("loaded");
             api.Send("loaded");
             if(bridge.TestStarts!=1)throw new Exception("Start once");

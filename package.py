@@ -14,7 +14,7 @@ Aetherglass.html Demo.html Records.html Borders.html
 AetherglassControls.cs Forget-FFLogs-V2.cmd Start-FFLogs-V2.cmd
 installer.js Update.cmd fflogs.js personal.js src/percentile.js
 LICENSE README.md PRIVACY.md SECURITY.md NOTICE.md CHANGELOG.md
-RELEASING.md pages.js src/offline.js tests/pages-browser.js
+RELEASING.md pages.js src/offline.js tests/pages-browser.js tests/trust.test.js tests/desktop-browser.js desktop.js trust.js
 """.split()
 # Include editable sources and tests, with no recursive inclusion of user files.
 files += ['build.js', 'package.py']

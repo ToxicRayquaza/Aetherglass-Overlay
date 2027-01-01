@@ -7,3 +7,5 @@ FINAL FANTASY XIV and related trademarks and game materials belong to Square Eni
 Users are responsible for complying with applicable law and the terms of each service. [Square Enix's third-party tools statement](https://na.finalfantasyxiv.com/lodestone/topics/detail/36c4d699763603fadd2e61482b0c5d56cb2e4547) explains account enforcement. Use the offline demo to explore the interface independently. Respect player privacy and do not use combat data to harass others. Review FFLogs API and content terms before using or redistributing results.
 
 Contribute only code, illustrations and sounds you have permission to distribute under MIT. Include attribution and license details for any third-party materials. For rights concerns, contact the repository owner privately without publishing personal information.
+
+The optional Windows helper embeds Node.js 24.24.0 for Windows x64. See NODE-LICENSE.txt in the Windows package for its license and third-party notices.

@@ -1,6 +1,7 @@
 const {setupUpdates,syncUpdates,updateNotice}=(()=>{
 // Public metadata only. Never follow an API-provided URL or render release HTML.
-const installedTag='v1.5.0';
+const desktopBuild=typeof document!=='undefined' && !!document.querySelector('meta[name="ag-desktop"]');
+const installedTag='v1.6.0';
 const releasesHome='https://github.com/ToxicRayquaza/Aetherglass-Overlay/releases';
 const releasesAPI='https://api.github.com/repos/ToxicRayquaza/Aetherglass-Overlay/releases?per_page=100';
 const updatePeriod=6*3600000;
@@ -145,7 +146,7 @@ function setupTransfer(){
   };
 }
 function updateNotice(){
-  $('installUpdate').hidden=!candidate || !pagesMode && location.origin!=='http://127.0.0.1:17362' || done;
+  $('installUpdate').hidden=desktopBuild || !candidate || !pagesMode && location.origin!=='http://127.0.0.1:17362' || done;
   $('installUpdate').disabled=installing || !!checking || !!data.current?.active;
   $('installUpdate').textContent=installing?'Installing…':data.current?.active?'Wait for combat to end':(pagesMode?'Update now · ':'Install ')+candidate;
   $('updateNotice').hidden=!candidate || candidate===skipTag || Date.now()<laterUntil ||
@@ -200,13 +201,13 @@ function setupUpdates(){
     setupWeb();
     $('installed').nextElementSibling.textContent='Hosted versions come from GitHub Pages. Checks share normal browser headers with GitHub. Combat data and FFLogs credentials stay off GitHub.';
   }
-  $('installed').textContent='Aetherglass 1.5 · '+installedTag;
+  $('installed').textContent='Aetherglass 1.6 · '+installedTag;
   try{
     const state=JSON.parse(localStorage.getItem(storageKey+'-updates'));
     if(releaseNumber(state?.skipTag))skipTag=state.skipTag;
     if(Number.isFinite(state?.laterUntil))laterUntil=state.laterUntil;
   }catch{}
-  $('installInfo').textContent=DEMO?'':pagesMode?'Hosted edition · Check every six hours for prompts, or check manually. Updates reload the meter and clear pull history. Reload Records afterward.':location.origin==='http://127.0.0.1:17362'
+  $('installInfo').textContent=DEMO?'':desktopBuild?'Standalone helper · Exit from the tray and replace the EXE to upgrade. Your saved settings stay on this computer.':pagesMode?'Hosted edition · Check every six hours for prompts, or check manually. Updates reload the meter and clear pull history. Reload Records afterward.':location.origin==='http://127.0.0.1:17362'
     ?'Install downloads the meter and helper from GitHub, backs up current files and keeps settings. Restart the helper and reload both overlays afterward.'
     :'For file overlays, run Update.cmd in your meter folder with Node.js 22+. Confirm the version and reload both overlays. Keep the same URL for saved settings.';
   $('installUpdate').onclick=async()=>{

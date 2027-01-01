@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.6 (v1.6.0) — Desktop helper
+
+- Standalone x64 helper with embedded runtime, masked sign-in and optional encrypted reuse of 1.5 credentials.
+- Tray controls, recent status history, optional ACT launch and shutdown.
+- Hosted pairing with Windows approval, non-exportable browser keys, renewable sessions and revocation.
+- Local preview of the pairing flow, manual fallback, guide and automated tests.
+- Existing V2 job ranks, adjusted DPS imports, personal records and meter preferences retained.
+
+Hosted users can update in Settings → Updates. For automation, exit the old helper, extract the Windows x64 ZIP to a fresh folder, replace the ACT companion and approve the new executable. Pair once on the hosted URL. The unsigned helper requires Windows 10/11 x64 and .NET Framework 4.8. [Setup and security guide](https://github.com/ToxicRayquaza/Aetherglass-Overlay/blob/v1.6.0/README.md).
+
 ## 1.5 (v1.5.0)
 
 ### Changes since 1.46.3

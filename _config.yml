@@ -16,3 +16,8 @@ exclude:
   - SECURITY.md
   - PRIVACY.md
   - dist
+
+  - windows
+  - runtime
+  - desktop.js
+  - trust.js

@@ -802,32 +802,39 @@ body.detached.transparent{background:transparent}
         <section id="logs" role="tabpanel" aria-labelledby="logsTab" hidden>
           <h2>FFLogs connection</h2>
           <div id="pairBox" hidden>
-            <h2>Pair with your local helper</h2>
-            <small>Optional · Run Start-FFLogs-V2.cmd with your client credentials. Paste only the helper window’s pairing code here. Pair again after reload.</small>
+            <div id="pairEntry"><h2>Pair with your local helper</h2>
+            <small>Copy the code from Aetherglass Helper. Approve a remembered meter in Windows.</small>
             <div style="display:flex;align-items:center;gap:.4em">
               <input type="password" id="pairCode" style="flex:1;min-width:0" maxlength="16" autocomplete="off" aria-label="Helper pairing code" placeholder="Helper pairing code">
               <button type="button" class="copy" style="width:auto" id="pastePair" title="Paste pairing code from clipboard">Paste</button>
             </div>
             <small id="pasteStatus" role="status"></small>
+            <label>Remember this meter<input type="checkbox" id="trustDevice"></label>
             <button class="copy" id="pairButton">Pair and test</button>
+            </div>
+            <div id="devicePanel" hidden>
+              <label>Reconnect automatically<input type="checkbox" id="resumeDevice"></label>
+              <div style="display:flex;gap:.5em"><button class="copy" id="resumeNow">Reconnect</button>
+              <button class="copy" id="forgetDevice">Forget pairing</button></div>
+            </div>
+            <small id="deviceState" role="status"></small>
           </div>
           <div id="ffHealth" role="status" aria-live="polite">
             <div>Local helper <strong id="helperLight">Not connected</strong></div>
             <div>FFLogs API <strong id="apiLight">Not connected</strong></div>
+            <div id="deviceRow" style="display:none">Meter pairing <strong id="deviceLight">Manual</strong></div>
           </div>
           <button type="button" class="copy" id="verifyLogs">Test connection</button>
           <small id="verifyHint"></small>
-          <small id="autoHint">Auto-launch is optional. In ACT → Plugins → AetherglassControls, select Enable auto-launch and choose Start-FFLogs-V2.cmd.</small>
+          <small id="autoHint">Auto-launch is optional. In ACT → Plugins → AetherglassControls, select Enable auto-launch and choose AetherglassHelper.exe.</small>
           <details id="ffGuide">
             <summary>Set up FFLogs V2 · Save sign-in &amp; auto-launch</summary>
-            <p>Install Node.js 22+. At <code>https://www.fflogs.com/api/clients/</code> create a client with Public Client unchecked. Use <code>http://localhost</code> for the required redirect. Public data access does not use the redirect.</p>
-            <p>Close any previous helper. Open <code>Start-FFLogs-V2.cmd</code> and enter your client ID and secret only there. Leave the window open.</p>
-            <b>Remember on this PC</b>
-            <p>Answer Y to encrypt both values for this Windows account with DPAPI. Enter skips saving. Only save on a trusted PC. To remove or change them, close the helper, run <code>Forget-FFLogs-V2.cmd</code> and confirm. Launch again to enter replacements.</p>
-            <b>Connect and verify</b>
-            <p>For local auto-launch use MiniParse at <code>http://127.0.0.1:17362/Aetherglass.html</code>. Click Test connection and check both lights. On GitHub Pages, paste only the temporary helper code and choose Pair and test after each reload. Preferences are separate by address.</p>
-            <b>Auto-launch in ACT · localhost only</b>
-            <p>Start manually once and wait for Offline copy ready. In ACT → Plugins → Plugin Listing load this ZIP’s AetherglassControls.cs once after OverlayPlugin. In AetherglassControls choose Enable auto-launch, select Start-FFLogs-V2.cmd in your trusted folder and confirm. Reload the localhost meter. Saved credentials skip the prompt. Use Disable auto-launch there to stop automatic starts.</p>
+            <p>At <code>https://www.fflogs.com/api/clients/</code> create a client with Public Client unchecked. Use <code>http://localhost</code> for the required redirect. Public data access does not use the redirect.</p>
+            <p>Close older helpers and open AetherglassHelper.exe. Enter both fields there and click Connect. Save sign-in encrypts both with Windows DPAPI. Forget sign-in removes them.</p>
+            <b>Hosted pairing</b>
+            <p>Copy the helper code and paste here. Select Remember this meter, then Pair and test. Confirm in Windows. Only trust the official site. Other pages on the same GitHub Pages origin share storage. Revoke access in the helper.</p>
+            <b>Automatic startup</b>
+            <p>Load the new AetherglassControls.cs after OverlayPlugin in ACT. Select Enable auto-launch and approve the EXE. Set tray and exit options in the helper. Reload the meter. Localhost skips pairing. Legacy command-line users can pair manually.</p>
             <p>Start a pull for automatic ranks. To override detection or use imports and personal bests, choose the boss and difficulty and click Link encounter. If a completed pull cannot be matched automatically, paste a public report URL with a numbered fight and click Load fight metrics.</p>
           </details>
         <div id="ffBox">
@@ -1451,6 +1458,7 @@ if(typeof module!=='undefined' && module.exports) module.exports={parsePercent,p
 
 const pagesMode=!DEMO && location.origin==='https://toxicrayquaza.github.io' &&
   location.pathname.startsWith('/Aetherglass-Overlay/versions/');
+const pairedMode=pagesMode||(!DEMO&&location.origin==='http://127.0.0.1:17362'&&new URLSearchParams(location.search).get('pair')==='1');
 let pairing='';
 const hosted=pagesMode || !DEMO && location.protocol==='http:' && location.hostname==='127.0.0.1';
 let roster=[],zone='',zoneId=0,primaryId=0,homeWorld=null;
@@ -1581,16 +1589,82 @@ function resolveHome(fight){
     });
   }catch{}
 }
-async function localRequest(route,body) {
+// IndexedDB holds a non-exportable signing key. Temporary bearer tokens stay in memory.
+function deviceStore(value){
+  return new Promise((resolve,reject)=>{
+    const open=indexedDB.open('ag-fflogs-device',1);
+    open.onupgradeneeded=()=>open.result.createObjectStore('devices');
+    open.onerror=open.onblocked=()=>reject(Error());
+    open.onsuccess=()=>{
+      const db=open.result,tx=db.transaction('devices','readwrite'),store=tx.objectStore('devices');
+      const op=value===undefined?store.get('meter'):value?store.put(value,'meter'):store.delete('meter');
+      tx.oncomplete=()=>{db.close();resolve(op.result)};
+      tx.onabort=()=>{db.close();reject(Error())};
+    };
+  });
+}
+let device=null,busyDevice=false,renewAt=0;
+const encodeBytes=b=>btoa(String.fromCharCode(...new Uint8Array(b)));
+function deviceUI(message){
+  $('devicePanel').hidden=!device;
+  $('deviceRow').style.display='flex';
+  const active=!!pairing&&renewAt!==Infinity;
+  $('pairEntry').hidden=!!device&&active;
+  light('deviceLight',active,active?'Trusted':pairing?'Manual session':device?'Saved · offline':'Unpaired');
+  $('resumeDevice').checked=!!device?.auto;
+  $('deviceState').textContent=message;
+}
+async function resumePair(force=false){
+  if(!device||busyDevice||(!force&&!device.auto))return;
+  busyDevice=true;
+  const saved=device;
+  try{
+    const key=saved.key;
+    const {nonce}=await localRequest('challenge',{key},'');
+    const signature=encodeBytes(await crypto.subtle.sign({name:'ECDSA',hash:'SHA-256'},
+      saved.privateKey,new TextEncoder().encode('Aetherglass:'+nonce)));
+    const {token}=await localRequest('session',{key,nonce,signature},'');
+    if(saved!==device)return;
+    pairing=token;renewAt=Date.now()+12*60000;
+    deviceUI('Trusted meter · Session active');
+  }catch{
+    if(device===saved&&Date.now()>=renewAt+180000)pairing='';
+    if(device===saved)deviceUI('Cannot reconnect. Check the helper or pair again.');
+  }finally{busyDevice=false}
+}
+async function setupDevice(){
+  try{device=await deviceStore()}catch{}
+  deviceUI(device?'Remembered on this device':'Manual pairing available');
+  $('resumeNow').onclick=async()=>{await resumePair(true);await refreshConnection()};
+  $('resumeDevice').onchange=async e=>{
+    if(!device)return;
+    const prior=device.auto;
+    device.auto=e.target.checked;
+    try{await deviceStore(device)}catch{device.auto=prior;deviceUI('Could not save preference.')}
+  };
+  $('forgetDevice').onclick=async()=>{
+    if(checking||busyDevice){deviceUI('Please wait for the current check.');return}
+    try{await deviceStore(null)}catch{deviceUI('Could not remove key. Revoke in Windows.');return}
+    $('trustDevice').checked=false;
+    device=null;pairing='';++syncId;setConnection({mode:'none'});
+    deviceUI('Forgot this key. Revoke active sessions in Windows.');
+  };
+  if(device?.auto)refreshConnection();
+}
+async function localRequest(route,body,token=pairing) {
   const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),route==='connection'?2500:45000);
   try {
-    if(pagesMode&&!pairing)throw Error('Pair first');
+    if(pairedMode&&!token&&!['challenge','session'].includes(route))throw Error('Pair first');
     const headers={'Content-Type':'application/json'};
-    if(pagesMode)headers['X-AG-Pair']=pairing;
+    if(pairedMode&&!pagesMode)headers['X-AG-Preview']='1';
+    if(pairedMode&&token)headers['X-AG-Pair']=token;
     const response=await fetch((pagesMode?'http://127.0.0.1:17362':'')+'/'+route,{
       method:'POST',headers,credentials:'omit',referrerPolicy:'no-referrer',
       body:JSON.stringify(body),redirect:'error',signal:ctrl.signal});
     const payload=await response.json();
+    if(pairedMode&&response.status===403&&token===pairing&&route==='connection'){
+      pairing='';deviceUI('Session expired. Reconnect or pair again.');
+    }
     if(!response.ok) throw Object.assign(Error('FFLogs unavailable'),{reason:payload.reason});
     return payload;
   } finally {clearTimeout(timer)}
@@ -1612,7 +1686,7 @@ function setConnection(status) {
   connection=status;
   apiLight(false);
   $('verifyHint').textContent=!online?'Start the helper to use FFLogs. The meter still works offline.':
-    status.mode==='none'?'Helper connected. Run Start-FFLogs-V2.cmd.':'';
+    status.mode==='none'?'Helper connected. Open Aetherglass Helper.':'';
   placements.clear();
   reports=new WeakMap();
   automatic=new WeakMap();
@@ -1633,11 +1707,15 @@ async function verifyLogs(){
     const state=await localRequest('connection',{});
     setConnection(state);
     if(connection.mode==='none'){
-      hint.textContent='Run Start-FFLogs-V2.cmd with your client credentials.';
+      hint.textContent='Open Aetherglass Helper with your client credentials.';
       return;
     }
     hint.textContent='Testing FFLogs…';
-    const verified=await localRequest('verify',{});
+    let verified=await localRequest('verify',{}).catch(async error=>{
+      if(error.reason!=='busy')throw error;
+      await new Promise(r=>setTimeout(r,1800));
+      return localRequest('verify',{});
+    });
     if(verified.mode!=='v2'||!verified.version)throw Error();
     setConnection(verified);
     apiLight(true);
@@ -1645,7 +1723,7 @@ async function verifyLogs(){
   }catch(error){
     await localRequest('connection',{}).then(setConnection,()=>setConnection({mode:'none'}));
     apiLight(false);
-    hint.textContent=!connection.version&&pagesMode?'Check pairing code, helper and local network permission.':!connection.version?'Helper offline. Start it and test again.':
+    hint.textContent=!connection.version&&pairedMode?'Check pairing code, helper and local network permission.':!connection.version?'Helper offline. Start it and test again.':
       failures[error.reason]||'Test failed. Check your credentials and restart the latest helper.';
   }finally{
     checking=false;
@@ -1653,7 +1731,11 @@ async function verifyLogs(){
   }
 }
 async function refreshConnection() {
-  if(pagesMode&&!pairing)return;
+  if(pairedMode&&device?.auto&&(!pairing||Date.now()>renewAt)&&!busyDevice)await resumePair();
+  if(pairedMode&&(!pairing||busyDevice)){
+    if(!pairing&&!busyDevice&&connection.version)setConnection({mode:'none'});
+    return;
+  }
   if(checking) return;
   const id=++syncId;
   try {
@@ -1665,6 +1747,7 @@ async function refreshConnection() {
   } catch {
     if(id!==syncId) return;
     setConnection({mode:'none'});
+    if(pairedMode){pairing='';deviceUI('Helper offline. Reopen it to reconnect.');}
     $('verifyHint').textContent='Helper offline. Start it and test again.';
   }
 }
@@ -1681,9 +1764,9 @@ function setupConnection() {
     $('verifyHint').textContent=DEMO?'Demo only. Use the live meter to test FFLogs.':'File mode. Use the helper URL below for FFLogs.';
     return;
   }
-  if(pagesMode){
+  if(pairedMode){
     $('pairBox').hidden=false;
-    $('autoHint').hidden=true;
+    setupDevice();
     const field=$('pairCode'), paste=$('pastePair'), status=$('pasteStatus');
     const validCode=code=>/^[a-zA-Z0-9_-]{16}$/.test(code);
     field.oninput=()=>{status.textContent=''};
@@ -1707,15 +1790,31 @@ function setupConnection() {
         paste.disabled=$('pairButton').disabled=false;
       }
     };
-    $('pairButton').onclick=()=>{
+    $('pairButton').onclick=async()=>{
       status.textContent='';
+      if(busyDevice||checking){status.textContent='Please wait for the current check.';return}
       const code=$('pairCode').value.trim();
       $('pairCode').value='';
       if(!validCode(code)){
         $('verifyHint').textContent='Enter the 16-character code from the helper window.';
         return;
       }
-      pairing=code;
+      if(busyDevice)return;
+      if($('trustDevice').checked){
+        busyDevice=true;
+        $('pairButton').disabled=paste.disabled=true;
+        deviceUI('Confirm this pairing in Aetherglass Helper…');
+        try{
+          const keys=await crypto.subtle.generateKey({name:'ECDSA',namedCurve:'P-256'},false,['sign','verify']);
+          const key=encodeBytes(await crypto.subtle.exportKey('spki',keys.publicKey));
+          const {token}=await localRequest('enroll',{key},code);
+          const saved={key,privateKey:keys.privateKey,auto:true};
+          await deviceStore(saved);
+          device=saved;pairing=token;renewAt=Date.now()+12*60000;
+          deviceUI('Trusted meter · Session active');
+        }catch{deviceUI('Pairing not saved. Check the code and desktop approval, or uncheck Remember for manual pairing.');return}
+        finally{busyDevice=false;$('pairButton').disabled=paste.disabled=false}
+      }else{pairing=code;renewAt=Infinity;deviceUI('Manual session · Valid until reload or helper restart')}
       verifyLogs();
     };
     $('verifyHint').textContent='Pair to enable optional FFLogs lookups.';
@@ -1806,7 +1905,7 @@ function boardSettings(fight) {
   $('ffControls').hidden=true;
   const state=$('ffState');
   if(DEMO) {state.textContent='Simulated FFLogs rDPS places for each job. N/A means no public rank.';return}
-  if(!hosted) {state.textContent='Run Start-FFLogs-V2.cmd (V2) and open http://127.0.0.1:17362/Aetherglass.html.';return}
+  if(!hosted) {state.textContent='Open Aetherglass Helper and open http://127.0.0.1:17362/Aetherglass.html.';return}
   if(connection.mode==='none') {state.textContent='';return}
   if(!fight) {state.textContent='Start a pull to detect the encounter.';return}
   if(!catalog) {
@@ -3353,7 +3452,8 @@ function setupStudio(){
 
 const {setupUpdates,syncUpdates,updateNotice}=(()=>{
 // Public metadata only. Never follow an API-provided URL or render release HTML.
-const installedTag='v1.5.0';
+const desktopBuild=typeof document!=='undefined' && !!document.querySelector('meta[name="ag-desktop"]');
+const installedTag='v1.6.0';
 const releasesHome='https://github.com/ToxicRayquaza/Aetherglass-Overlay/releases';
 const releasesAPI='https://api.github.com/repos/ToxicRayquaza/Aetherglass-Overlay/releases?per_page=100';
 const updatePeriod=6*3600000;
@@ -3498,7 +3598,7 @@ function setupTransfer(){
   };
 }
 function updateNotice(){
-  $('installUpdate').hidden=!candidate || !pagesMode && location.origin!=='http://127.0.0.1:17362' || done;
+  $('installUpdate').hidden=desktopBuild || !candidate || !pagesMode && location.origin!=='http://127.0.0.1:17362' || done;
   $('installUpdate').disabled=installing || !!checking || !!data.current?.active;
   $('installUpdate').textContent=installing?'Installing…':data.current?.active?'Wait for combat to end':(pagesMode?'Update now · ':'Install ')+candidate;
   $('updateNotice').hidden=!candidate || candidate===skipTag || Date.now()<laterUntil ||
@@ -3553,13 +3653,13 @@ function setupUpdates(){
     setupWeb();
     $('installed').nextElementSibling.textContent='Hosted versions come from GitHub Pages. Checks share normal browser headers with GitHub. Combat data and FFLogs credentials stay off GitHub.';
   }
-  $('installed').textContent='Aetherglass 1.5 · '+installedTag;
+  $('installed').textContent='Aetherglass 1.6 · '+installedTag;
   try{
     const state=JSON.parse(localStorage.getItem(storageKey+'-updates'));
     if(releaseNumber(state?.skipTag))skipTag=state.skipTag;
     if(Number.isFinite(state?.laterUntil))laterUntil=state.laterUntil;
   }catch{}
-  $('installInfo').textContent=DEMO?'':pagesMode?'Hosted edition · Check every six hours for prompts, or check manually. Updates reload the meter and clear pull history. Reload Records afterward.':location.origin==='http://127.0.0.1:17362'
+  $('installInfo').textContent=DEMO?'':desktopBuild?'Standalone helper · Exit from the tray and replace the EXE to upgrade. Your saved settings stay on this computer.':pagesMode?'Hosted edition · Check every six hours for prompts, or check manually. Updates reload the meter and clear pull history. Reload Records afterward.':location.origin==='http://127.0.0.1:17362'
     ?'Install downloads the meter and helper from GitHub, backs up current files and keeps settings. Restart the helper and reload both overlays afterward.'
     :'For file overlays, run Update.cmd in your meter folder with Node.js 22+. Confirm the version and reload both overlays. Keep the same URL for saved settings.';
   $('installUpdate').onclick=async()=>{

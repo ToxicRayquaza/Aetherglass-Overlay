@@ -1,5 +1,6 @@
 const pagesMode=!DEMO && location.origin==='https://toxicrayquaza.github.io' &&
   location.pathname.startsWith('/Aetherglass-Overlay/versions/');
+const pairedMode=pagesMode||(!DEMO&&location.origin==='http://127.0.0.1:17362'&&new URLSearchParams(location.search).get('pair')==='1');
 let pairing='';
 const hosted=pagesMode || !DEMO && location.protocol==='http:' && location.hostname==='127.0.0.1';
 let roster=[],zone='',zoneId=0,primaryId=0,homeWorld=null;
@@ -130,16 +131,82 @@ function resolveHome(fight){
     });
   }catch{}
 }
-async function localRequest(route,body) {
+// IndexedDB holds a non-exportable signing key. Temporary bearer tokens stay in memory.
+function deviceStore(value){
+  return new Promise((resolve,reject)=>{
+    const open=indexedDB.open('ag-fflogs-device',1);
+    open.onupgradeneeded=()=>open.result.createObjectStore('devices');
+    open.onerror=open.onblocked=()=>reject(Error());
+    open.onsuccess=()=>{
+      const db=open.result,tx=db.transaction('devices','readwrite'),store=tx.objectStore('devices');
+      const op=value===undefined?store.get('meter'):value?store.put(value,'meter'):store.delete('meter');
+      tx.oncomplete=()=>{db.close();resolve(op.result)};
+      tx.onabort=()=>{db.close();reject(Error())};
+    };
+  });
+}
+let device=null,busyDevice=false,renewAt=0;
+const encodeBytes=b=>btoa(String.fromCharCode(...new Uint8Array(b)));
+function deviceUI(message){
+  $('devicePanel').hidden=!device;
+  $('deviceRow').style.display='flex';
+  const active=!!pairing&&renewAt!==Infinity;
+  $('pairEntry').hidden=!!device&&active;
+  light('deviceLight',active,active?'Trusted':pairing?'Manual session':device?'Saved · offline':'Unpaired');
+  $('resumeDevice').checked=!!device?.auto;
+  $('deviceState').textContent=message;
+}
+async function resumePair(force=false){
+  if(!device||busyDevice||(!force&&!device.auto))return;
+  busyDevice=true;
+  const saved=device;
+  try{
+    const key=saved.key;
+    const {nonce}=await localRequest('challenge',{key},'');
+    const signature=encodeBytes(await crypto.subtle.sign({name:'ECDSA',hash:'SHA-256'},
+      saved.privateKey,new TextEncoder().encode('Aetherglass:'+nonce)));
+    const {token}=await localRequest('session',{key,nonce,signature},'');
+    if(saved!==device)return;
+    pairing=token;renewAt=Date.now()+12*60000;
+    deviceUI('Trusted meter · Session active');
+  }catch{
+    if(device===saved&&Date.now()>=renewAt+180000)pairing='';
+    if(device===saved)deviceUI('Cannot reconnect. Check the helper or pair again.');
+  }finally{busyDevice=false}
+}
+async function setupDevice(){
+  try{device=await deviceStore()}catch{}
+  deviceUI(device?'Remembered on this device':'Manual pairing available');
+  $('resumeNow').onclick=async()=>{await resumePair(true);await refreshConnection()};
+  $('resumeDevice').onchange=async e=>{
+    if(!device)return;
+    const prior=device.auto;
+    device.auto=e.target.checked;
+    try{await deviceStore(device)}catch{device.auto=prior;deviceUI('Could not save preference.')}
+  };
+  $('forgetDevice').onclick=async()=>{
+    if(checking||busyDevice){deviceUI('Please wait for the current check.');return}
+    try{await deviceStore(null)}catch{deviceUI('Could not remove key. Revoke in Windows.');return}
+    $('trustDevice').checked=false;
+    device=null;pairing='';++syncId;setConnection({mode:'none'});
+    deviceUI('Forgot this key. Revoke active sessions in Windows.');
+  };
+  if(device?.auto)refreshConnection();
+}
+async function localRequest(route,body,token=pairing) {
   const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),route==='connection'?2500:45000);
   try {
-    if(pagesMode&&!pairing)throw Error('Pair first');
+    if(pairedMode&&!token&&!['challenge','session'].includes(route))throw Error('Pair first');
     const headers={'Content-Type':'application/json'};
-    if(pagesMode)headers['X-AG-Pair']=pairing;
+    if(pairedMode&&!pagesMode)headers['X-AG-Preview']='1';
+    if(pairedMode&&token)headers['X-AG-Pair']=token;
     const response=await fetch((pagesMode?'http://127.0.0.1:17362':'')+'/'+route,{
       method:'POST',headers,credentials:'omit',referrerPolicy:'no-referrer',
       body:JSON.stringify(body),redirect:'error',signal:ctrl.signal});
     const payload=await response.json();
+    if(pairedMode&&response.status===403&&token===pairing&&route==='connection'){
+      pairing='';deviceUI('Session expired. Reconnect or pair again.');
+    }
     if(!response.ok) throw Object.assign(Error('FFLogs unavailable'),{reason:payload.reason});
     return payload;
   } finally {clearTimeout(timer)}
@@ -161,7 +228,7 @@ function setConnection(status) {
   connection=status;
   apiLight(false);
   $('verifyHint').textContent=!online?'Start the helper to use FFLogs. The meter still works offline.':
-    status.mode==='none'?'Helper connected. Run Start-FFLogs-V2.cmd.':'';
+    status.mode==='none'?'Helper connected. Open Aetherglass Helper.':'';
   placements.clear();
   reports=new WeakMap();
   automatic=new WeakMap();
@@ -182,11 +249,15 @@ async function verifyLogs(){
     const state=await localRequest('connection',{});
     setConnection(state);
     if(connection.mode==='none'){
-      hint.textContent='Run Start-FFLogs-V2.cmd with your client credentials.';
+      hint.textContent='Open Aetherglass Helper with your client credentials.';
       return;
     }
     hint.textContent='Testing FFLogs…';
-    const verified=await localRequest('verify',{});
+    let verified=await localRequest('verify',{}).catch(async error=>{
+      if(error.reason!=='busy')throw error;
+      await new Promise(r=>setTimeout(r,1800));
+      return localRequest('verify',{});
+    });
     if(verified.mode!=='v2'||!verified.version)throw Error();
     setConnection(verified);
     apiLight(true);
@@ -194,7 +265,7 @@ async function verifyLogs(){
   }catch(error){
     await localRequest('connection',{}).then(setConnection,()=>setConnection({mode:'none'}));
     apiLight(false);
-    hint.textContent=!connection.version&&pagesMode?'Check pairing code, helper and local network permission.':!connection.version?'Helper offline. Start it and test again.':
+    hint.textContent=!connection.version&&pairedMode?'Check pairing code, helper and local network permission.':!connection.version?'Helper offline. Start it and test again.':
       failures[error.reason]||'Test failed. Check your credentials and restart the latest helper.';
   }finally{
     checking=false;
@@ -202,7 +273,11 @@ async function verifyLogs(){
   }
 }
 async function refreshConnection() {
-  if(pagesMode&&!pairing)return;
+  if(pairedMode&&device?.auto&&(!pairing||Date.now()>renewAt)&&!busyDevice)await resumePair();
+  if(pairedMode&&(!pairing||busyDevice)){
+    if(!pairing&&!busyDevice&&connection.version)setConnection({mode:'none'});
+    return;
+  }
   if(checking) return;
   const id=++syncId;
   try {
@@ -214,6 +289,7 @@ async function refreshConnection() {
   } catch {
     if(id!==syncId) return;
     setConnection({mode:'none'});
+    if(pairedMode){pairing='';deviceUI('Helper offline. Reopen it to reconnect.');}
     $('verifyHint').textContent='Helper offline. Start it and test again.';
   }
 }
@@ -230,9 +306,9 @@ function setupConnection() {
     $('verifyHint').textContent=DEMO?'Demo only. Use the live meter to test FFLogs.':'File mode. Use the helper URL below for FFLogs.';
     return;
   }
-  if(pagesMode){
+  if(pairedMode){
     $('pairBox').hidden=false;
-    $('autoHint').hidden=true;
+    setupDevice();
     const field=$('pairCode'), paste=$('pastePair'), status=$('pasteStatus');
     const validCode=code=>/^[a-zA-Z0-9_-]{16}$/.test(code);
     field.oninput=()=>{status.textContent=''};
@@ -256,15 +332,31 @@ function setupConnection() {
         paste.disabled=$('pairButton').disabled=false;
       }
     };
-    $('pairButton').onclick=()=>{
+    $('pairButton').onclick=async()=>{
       status.textContent='';
+      if(busyDevice||checking){status.textContent='Please wait for the current check.';return}
       const code=$('pairCode').value.trim();
       $('pairCode').value='';
       if(!validCode(code)){
         $('verifyHint').textContent='Enter the 16-character code from the helper window.';
         return;
       }
-      pairing=code;
+      if(busyDevice)return;
+      if($('trustDevice').checked){
+        busyDevice=true;
+        $('pairButton').disabled=paste.disabled=true;
+        deviceUI('Confirm this pairing in Aetherglass Helper…');
+        try{
+          const keys=await crypto.subtle.generateKey({name:'ECDSA',namedCurve:'P-256'},false,['sign','verify']);
+          const key=encodeBytes(await crypto.subtle.exportKey('spki',keys.publicKey));
+          const {token}=await localRequest('enroll',{key},code);
+          const saved={key,privateKey:keys.privateKey,auto:true};
+          await deviceStore(saved);
+          device=saved;pairing=token;renewAt=Date.now()+12*60000;
+          deviceUI('Trusted meter · Session active');
+        }catch{deviceUI('Pairing not saved. Check the code and desktop approval, or uncheck Remember for manual pairing.');return}
+        finally{busyDevice=false;$('pairButton').disabled=paste.disabled=false}
+      }else{pairing=code;renewAt=Infinity;deviceUI('Manual session · Valid until reload or helper restart')}
       verifyLogs();
     };
     $('verifyHint').textContent='Pair to enable optional FFLogs lookups.';
@@ -355,7 +447,7 @@ function boardSettings(fight) {
   $('ffControls').hidden=true;
   const state=$('ffState');
   if(DEMO) {state.textContent='Simulated FFLogs rDPS places for each job. N/A means no public rank.';return}
-  if(!hosted) {state.textContent='Run Start-FFLogs-V2.cmd (V2) and open http://127.0.0.1:17362/Aetherglass.html.';return}
+  if(!hosted) {state.textContent='Open Aetherglass Helper and open http://127.0.0.1:17362/Aetherglass.html.';return}
   if(connection.mode==='none') {state.textContent='';return}
   if(!fight) {state.textContent='Start a pull to detect the encounter.';return}
   if(!catalog) {
