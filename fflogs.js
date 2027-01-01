@@ -34,6 +34,31 @@ const characterQuery=`query CharacterRank($name:String!, $slug:String!, $region:
       metric:rdps,compare:Rankings,timeframe:Today,includePrivateLogs:false)
   } }
 }`;
+// The top-level allStars list is a tier score. Only use the boss row.
+const profileQuery=`query BossProfile($name:String!, $slug:String!, $region:String!, $zone:Int!, $difficulty:Int!) {
+  characterData { character(name:$name,serverSlug:$slug,serverRegion:$region) {
+    id name hidden server { slug }
+    zoneRankings(zoneID:$zone,difficulty:$difficulty,partition:-1,
+      metric:rdps,compare:Rankings,includePrivateLogs:false)
+  } }
+}`;
+async function profilePlace(query,{name,slug,region,zone,difficulty,boss}) {
+  const c=(await query(profileQuery,{name,slug,region,zone,difficulty}))?.characterData?.character;
+  const missing=reason=>({rank:null,reason});
+  if(!c || c.hidden!==false || !positive(c.id) || c.name?.toLowerCase()!==name.toLowerCase()
+     || c.server?.slug?.toLowerCase()!==slug) return missing('profile');
+  const z=c.zoneRankings;
+  if(!Array.isArray(z?.rankings) || (z.difficulty!=null && Number(z.difficulty)!==difficulty)
+    || (z.zoneID!=null && Number(z.zoneID)!==zone)
+    || (z.metric && String(z.metric).toLowerCase()!=='rdps')) return missing('zone');
+  const rows=z.rankings.filter(r=>Number(r?.encounter?.id)===boss && !r.hidden && !r.private
+    && !r.estimated && (r.difficulty==null || Number(r.difficulty)===difficulty));
+  if(rows.length!==1)return missing(rows.length?'ambiguous':'encounter');
+  const row=rows[0], stars=row.allStars;
+  const rank=position(stars?.rank);
+  if(!rank || stars.hidden || stars.private) return missing('stars');
+  return {rank,percentile:parsePercent(row.rankPercent,row.bestPercent)};
+}
 const reportQuery=`query BestLog($code:String!,$fight:Int!,$boss:Int!) {
   reportData { report(code:$code) {
     rankings(fightIDs:[$fight],encounterID:$boss,playerMetric:rdps,compare:Rankings,timeframe:Today)
@@ -337,7 +362,7 @@ function companion(query=null,request=fetch,pairCode='') {
         return send(400,{});
       const vars={name,...home,spec:jobs[job],boss,difficulty:difficulty??null};
       const current=v1;
-      if(current && zone) vars.zone=zone;
+      if(zone && (current || route==='/rank')) vars.zone=zone;
       if(route==='/personal-best') {
         const {start,seconds,code,fight}=input;
         if(!positive(difficulty)||!positive(start)||start<1e12||start>Date.now()+15000||
@@ -360,7 +385,11 @@ function companion(query=null,request=fetch,pairCode='') {
         if(current!==v1) return send(409,{reason:'changed'});
         return send(200,{value});
       }
-      const result=await cached(JSON.stringify(vars),()=>current?current.placement(vars):placement(query,vars));
+      const profile=!current && zone && difficulty;
+      const key=profile?[name,home.slug,home.region,zone,difficulty,boss]:vars;
+      const result=await cached(JSON.stringify(key),()=>current?current.placement(vars):
+        profile?profilePlace(query,vars):placement(query,vars));
+      if(profile && require.main===module) console.log('All Stars · boss '+boss+' · '+(result.reason||'rank found'));
       if(current!==v1) return send(409,{reason:'changed'});
       send(200,result??{rank:null});
     } catch {send(503,{error:'FF Logs unavailable'})}
@@ -376,7 +405,7 @@ if(require.main===module) {
   }).listen(17362,'127.0.0.1',()=>{
     console.log('Optional hosted meter pairing code (private until restart): '+pairCode);
     console.log('Open http://127.0.0.1:17362/Aetherglass.html in MiniParse. Keep this window open.');
-    console.log(query?'FFLogs V2 configured.':'Enter your personal V1 key in Meter settings and select Test Connection.');
+    console.log(query?'FFLogs V2 configured. Per-boss All Stars, all jobs and patches.':'Enter your personal V1 key in Meter settings and select Test Connection.');
   });
 }
-module.exports={placement,parseV2,api,companion,lookup,position,jobs};
+module.exports={profilePlace,placement,parseV2,api,companion,lookup,position,jobs};

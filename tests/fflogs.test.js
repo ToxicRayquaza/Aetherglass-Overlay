@@ -98,3 +98,19 @@ test('Pages pairing allows data queries only for the exact origin and session',a
  assert.equal((await send('connection',site+'.example.org')).status,403);
  for(const path of ['forget','test','install-update'])assert.equal((await send(path)).status,403);
 });
+
+test('All jobs per-boss All Stars across partitions, independent of tier, job and percentile',async()=>{
+  const {profilePlace}=require('../fflogs');
+  const row={encounter:{id:12},spec:'Bard',rankPercent:97,bestRank:5,allStars:{rank:'7,847',points:104.37}};
+  const zone={difficulty:101,metric:'rdps',allStars:[{rank:2829}],rankings:[{encounter:{id:13},allStars:{rank:3}},row]};
+  const read=(z={},c={})=>profilePlace(async(q,v)=>{
+    assert.match(q,/partition:-1/);
+    assert.doesNotMatch(q,/specName/);
+    assert.equal(v.zone,44);
+    return {characterData:{character:{...character,zoneRankings:{...zone,...z},...c}}};
+  },{...vars,zone:44});
+  assert.deepEqual(await read(),{rank:7847,percentile:97});
+  for(const z of [{difficulty:100},{metric:'ndps'},{rankings:[row,row]},{rankings:[{...row,allStars:null}]},
+    {rankings:[{...row,private:true}]},{rankings:[zone.rankings[0]]}])assert.equal((await read(z)).rank,null);
+  for(const c of [{hidden:true},{server:{slug:'lich'}},{name:'Different Player'}])assert.equal((await read({},c)).rank,null);
+});

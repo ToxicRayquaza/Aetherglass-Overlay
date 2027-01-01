@@ -155,7 +155,7 @@ const verify=packet=>{
         encounters:[{id:20,name:'Flame'},{id:21,name:'Ice'}],difficulties:[{id:101,name:'Savage'}]},{id:5,name:'Trials III (Extreme)',encounters:[{id:37,name:'Golbez'}],difficulties:[{id:100,name:'Standard'}]}]}};
       calls.push(v);
       return {characterData:{character:{id:45,name:v.name,hidden:false,server:{slug:v.slug},
-        encounterRankings:{difficulty:v.difficulty,ranks:[{spec:v.spec,rank:v.boss===37?145:v.boss===20?519:41}]}}}};
+        zoneRankings:{difficulty:v.difficulty,rankings:(v.zone===5?[37]:[20,21]).map(id=>({encounter:{id},rankPercent:97,allStars:{rank:id===37?145:id===20?519:41}}))}}}};
     });
     helper.listen(0,'127.0.0.1');
     await once(helper,'listening');
@@ -179,7 +179,7 @@ const verify=packet=>{
     assert.deepEqual(await ranks(),['N/A','#519']);
     await p.click('[data-metric=hps]');
     assert.deepEqual(await ranks(),['#519','N/A']);
-    assert.deepEqual(calls,[{name:'Local Player',slug:'gilgamesh',region:'NA',spec:'Sage',boss:20,difficulty:101}]);
+    assert.deepEqual(calls,[{name:'Local Player',slug:'gilgamesh',region:'NA',zone:11,difficulty:101}]);
     await send({...active,isActive:'false'});
     await send({...active,Encounter:{title:'Next boss',DURATION:1}});
     assert.deepEqual(await ranks(),['N/A','N/A']);
@@ -207,7 +207,7 @@ const verify=packet=>{
     }});
     await send(trial);
     await p.waitForFunction(()=>document.querySelector('#list').textContent.includes('#145'));
-    assert.equal(calls.at(-1).boss,37);
+    assert.equal(calls.at(-1).zone,5);
     assert.equal(calls.at(-1).difficulty,100);
     await send(trial);
     assert.equal(calls.length,3);
