@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.46.3 Beta (v1.4.9-beta)
+
+- Detect matching encounters for FFLogs rank lookups on pull, including The Voidcast Dais (Extreme).
+- View the detected fight or disable detection in Settings → FFLogs. Manual links take priority.
+- Check ACT for your home world when missing from the party roster.
+
 ## 1.46.2 Beta (v1.4.8-beta)
 
 - Paste a helper pairing code in Settings → FFLogs, then select Pair and test.

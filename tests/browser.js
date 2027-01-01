@@ -152,10 +152,10 @@ const verify=packet=>{
     const calls=[];
     helper=require('../fflogs').companion(async(q,v)=>{
       if(q.includes('query Catalog'))return {worldData:{zones:[{id:11,name:'Abyss',
-        encounters:[{id:20,name:'Flame'},{id:21,name:'Ice'}],difficulties:[{id:101,name:'Savage'}]}]}};
+        encounters:[{id:20,name:'Flame'},{id:21,name:'Ice'}],difficulties:[{id:101,name:'Savage'}]},{id:5,name:'Trials III (Extreme)',encounters:[{id:37,name:'Golbez'}],difficulties:[{id:100,name:'Standard'}]}]}};
       calls.push(v);
       return {characterData:{character:{id:45,name:v.name,hidden:false,server:{slug:v.slug},
-        encounterRankings:{difficulty:101,ranks:[{spec:v.spec,rank:v.boss===20?519:41}]}}}};
+        encounterRankings:{difficulty:v.difficulty,ranks:[{spec:v.spec,rank:v.boss===37?145:v.boss===20?519:41}]}}}};
     });
     helper.listen(0,'127.0.0.1');
     await once(helper,'listening');
@@ -198,6 +198,31 @@ const verify=packet=>{
     await p.click('#back');
     assert.deepEqual(await ranks(),['N/A','N/A']);
     assert.equal(calls.length,2);
+    await send({...active,isActive:'false'});
+    const trial={...active,Encounter:{title:'Encounter',CurrentZoneName:'The Voidcast Dais',duration:'00:02'}};
+    await send({type:'ChangeZone',zoneID:1141,zoneName:'The Voidcast Dais'});
+    await send({type:'PartyChanged',party:[]});
+    await p.evaluate(()=>{window.OverlayPluginApi.callHandler=(q,cb)=>{
+      if(JSON.parse(q).call==='getCombatants')cb({combatants:[{Name:'Local Player',WorldID:63}]});
+    }});
+    await send(trial);
+    await p.waitForFunction(()=>document.querySelector('#list').textContent.includes('#145'));
+    assert.equal(calls.at(-1).boss,37);
+    assert.equal(calls.at(-1).difficulty,100);
+    await send(trial);
+    assert.equal(calls.length,3);
+    await p.click('#prefs');
+    await p.uncheck('#autoRanks');
+    await p.click('#back');
+    assert.deepEqual(await ranks(),['N/A','N/A']);
+    await p.click('#prefs');
+    await p.check('#autoRanks');
+    await p.click('#back');
+    await send({...trial,isActive:'false'});
+    await send({type:'ChangeZone',zoneID:1140,zoneName:'The Voidcast Dais'});
+    await send({...trial,Encounter:{...trial.Encounter,title:'Golbez'}});
+    assert.deepEqual(await ranks(),['N/A','N/A']);
+    console.log('PASS automatic EX, caching, toggle and normal isolation');
     console.log('PASS companion, identity mapping, distinct encounter links, replay and unlink');
     await p.waitForFunction(()=>navigator.serviceWorker.controller!==null);
     const port=helper.address().port;

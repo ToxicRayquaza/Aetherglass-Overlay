@@ -1,4 +1,4 @@
-# Aetherglass · 1.46.2 Beta
+# Aetherglass · 1.46.3 Beta
 
 A customizable FFXIV damage and healing meter for Advanced Combat Tracker on Windows. [Try a simulated fight](https://toxicrayquaza.github.io/Aetherglass-Overlay/Demo.html) or [preview job borders](https://toxicrayquaza.github.io/Aetherglass-Overlay/Borders.html). Square Enix prohibits third-party tools. In-game use carries account risk.
 
@@ -29,5 +29,5 @@ Extract the ZIP and install Node.js 22+. Standard ACT alone cannot calculate FFL
 
 - **V2** — run Start-FFLogs-V2.cmd and enter your public-data client credentials there.
 - **V1** — run Start-FFLogs.cmd. In a regular browser open `http://127.0.0.1:17362/Aetherglass.html` and save your key in **Settings → FFLogs**.
-- **Hosted meter** — enter only the helper window’s temporary pairing code in **Settings → FFLogs → Pair and test**. Allow local network access if prompted. Check both lights, start a pull and link the encounter. Pair again after a reload.
+- **Hosted meter** — enter only the helper window’s temporary pairing code in **Settings → FFLogs → Pair and test**. Allow local network access if prompted. Check both lights and start a pull. With **Show FFLogs rank** and **Detect encounter for ranks** enabled, the meter looks up public rDPS places for identified players on matching encounters. Check **Settings → FFLogs** for the detected fight. Link it manually for uncertain matches, personal bests or imports. Pair again after a reload.
 - **Local alternative** — if ACT blocks pairing, use the localhost URL above directly in ACT and change Records to the same host. For optional V1 startup enable auto-launch in the companion tab and choose Start-FFLogs.cmd. Auto-launch is restricted to localhost.

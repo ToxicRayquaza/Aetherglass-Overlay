@@ -18,7 +18,7 @@ const defaults={...studioDefaults,autoUpdates:pagesMode,releaseTrack:'beta',
   myStat:false,myTrend:false,myGoal:false,goalRate:35000,myDelta:false,leaderGap:false,
   burstClock:false,paceCheck:false,roleLens:'all',deathLog:false,sessionStats:false,
   iconBorder:DEMO?'snow':'off',borderScope:'self',recordStyle:DEMO?'commendation':'classic',
-  recordBorder:true,recordClear:false,personalTheme:DEMO?'frost':'standard',hideNpcs:false,celebrate:true,popVolume:35,metric:'dps',showRank:true,compact:false,private:false,target:true,opacity:95,size:15,enrage:0,
+  recordBorder:true,recordClear:false,personalTheme:DEMO?'frost':'standard',hideNpcs:false,celebrate:true,popVolume:35,metric:'dps',autoRanks:true,showRank:true,compact:false,private:false,target:true,opacity:95,size:15,enrage:0,
   showDps:true,showRdps:DEMO,showNdps:DEMO,showAdps:DEMO,compare:true,
   icons:true,highlight:true,summaryOn:true,numbers:'short',font:'system',scale:100,width:DEMO?480:900,
   gap:4,rowPad:4,rows:0,rounding:10,barOpacity:50,barMode:'job',border:true,motion:true,
@@ -625,10 +625,17 @@ function receive(event) {
       roster=Array.isArray(event.party)?event.party:[];
       if(data.current?.active) data.current.context.roster=roster;
       break;
-    case 'ChangeZone': zone=event.zoneName||''; break;
+    case 'ChangeZone':
+      zone=event.zoneName||'';
+      zoneId=Number(event.zoneID??event.zoneId)||0;
+      liveTarget=null;
+      break;
     case 'ChangePrimaryPlayer':
       identity=event.charName||'';
-      if(data.current?.active) data.current.context.identity=identity;
+      homeRetry=0;
+      primaryId=event.charID??event.charId??0;
+      homeWorld=event.worldId||event.worldID||null;
+      if(data.current?.active) Object.assign(data.current.context,{identity,primaryId,homeWorld});
       break;
     case 'EnmityTargetData':
       liveTarget=enemy(event.Target);
@@ -641,7 +648,7 @@ function receive(event) {
     case 'CombatData': {
       const before=data.history[0];
       const last=data.current;
-      data.push(event,liveTarget,{identity,roster,zone});
+      data.push(event,liveTarget,{identity,roster,zone,zoneId,primaryId,homeWorld});
       records.observe(last,data.current,event);
       lastUpdate=Date.now();
       if(panel==='history' && (before!==data.history[0] || (data.current && !$('history').querySelector('.copy')))) showHistory();

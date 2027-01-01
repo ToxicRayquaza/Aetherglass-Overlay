@@ -245,7 +245,7 @@
             <p>Set the MiniParse URL to <code>http://127.0.0.1:17362/Aetherglass.html</code> and reload. File and helper URLs store preferences separately.</p>
             <p><b>V1</b> · Return here, paste the key below and click Save &amp; test V1. Closing the helper clears the key.</p>
             <p><b>V2</b> · Click Test connection and check both lights. Leave the V1 field empty. Testing a valid V1 key switches this session to V1.</p>
-            <p>Start a pull and reopen this tab. Check that encounters load, choose the boss and difficulty, then click Link encounter. For adjusted metrics, paste a public report URL with a numbered fight and click Load fight metrics.</p>
+            <p>Start a pull for automatic ranks. To override detection or use imports and personal bests, choose the boss and difficulty and click Link encounter. For adjusted metrics, paste a public report URL with a numbered fight and click Load fight metrics.</p>
           </details>
         <div id="ffBox">
           <div id="ffAuth" hidden>
@@ -256,6 +256,7 @@
             <button id="ffForget" hidden>Forget key</button>
             <small id="ffResult" role="status" aria-live="polite"></small>
           </div>
+          <label><span>Detect encounter for ranks<small>With ranks enabled, matching pulls look up players by name, home world and job through FFLogs, even with names hidden. Manual links take priority.</small></span><input id="autoRanks" type="checkbox"></label>
           <small id="ffState"></small>
           <div id="ffControls" hidden>
             <small id="ffFight"></small>

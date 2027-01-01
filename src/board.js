@@ -2,7 +2,7 @@ const pagesMode=!DEMO && location.origin==='https://toxicrayquaza.github.io' &&
   location.pathname.startsWith('/Aetherglass-Overlay/versions/');
 let pairing='';
 const hosted=pagesMode || !DEMO && location.protocol==='http:' && location.hostname==='127.0.0.1';
-let roster=[],zone='';
+let roster=[],zone='',zoneId=0,primaryId=0,homeWorld=null;
 const placements=new Map(), pullLinks=new WeakMap(),links=new Map();
 try {
   for(const [key,choice] of JSON.parse(localStorage.getItem('aetherglass-links')||'[]')) links.set(key,choice);
@@ -11,24 +11,80 @@ function encounterKey(fight) {
   const title=fight.title.trim(), area=fight.zone||fight.context.zone;
   // A generic ACT title can cover distinct bosses, even inside a single duty.
   if(!title || /^(encounter|all)$/i.test(title) || title===area) return null;
-  return JSON.stringify([area,title]);
+  return JSON.stringify(fight.context.zoneId?[area,title,fight.context.zoneId]:[area,title]);
 }
 function linked(fight) {
   const key=encounterKey(fight);
-  return key ? links.get(key) : pullLinks.get(fight.series);
+  if(!key)return pullLinks.get(fight.series);
+  if(links.has(key))return links.get(key);
+  // Preserve older links except where the same place and boss have shared modes.
+  const [area,title,id]=JSON.parse(key);
+  if(links.size===0)return;
+  if(id && id!==1140 && !extremeTrials.has(id) && ![...extremeTrials.values()].some(pair=>pair.map(dutyText).includes(baseDuty(area))))
+    return links.get(JSON.stringify([area,title]));
 }
+// ACT territory IDs distinguish duties that share a place name. FFLogs IDs
+// always come from the connected catalog, never from FFXIV territory IDs.
+const extremeTrials=new Map([
+  [1072,["Storm's Crown","Barbariccia"]],[1096,['Mount Ordeals','Rubicante']],
+  [1141,['Voidcast Dais','Golbez']],[1169,['Abyssal Fracture','Zeromus']],
+  [1196,['Worqor Lar Dor','Valigarmanda']],[1201,['Everkeep','Zoraal Ja']],
+  [1271,['Recollection','Zelenia']],[1308,['Hell on Rails','Doomtrain']],
+  [858,['Dancing Plague','Titania']],[848,['Crown of the Immaculate','Innocence']],
+  [912,['Cinder Drift','Ruby Weapon']],[935,['Castrum Marinum','Emerald Weapon']],
+  [951,['Cloud Deck','Diamond Weapon']],[758,['Jade Stoa','Byakko']],
+  [811,["Hells' Kier",'Suzaku']],[825,['Wreath of Snakes','Seiryu']]
+]);
+const dutyText=s=>String(s||'').toLowerCase().replace(/[’']/g,'').replace(/[^\p{L}\p{N}]+/gu,' ').trim().replace(/^the /,'');
+const tierOf=s=>s.match(/\b(extreme|savage|ultimate|unreal|normal|ex)\b/)?.[1]?.replace(/^ex$/,'extreme');
+const baseDuty=s=>dutyText(s).replace(/ (extreme|savage|ultimate|unreal|normal|ex)$/,'');
+const skippedRanks=new WeakSet();
+const detectedRanks=new WeakMap();
+function detectRank(fight) {
+  if(!catalog || !opts.autoRanks || !opts.showRank || skippedRanks.has(fight.series))return null;
+  const {zoneId,zone:area}=fight.context;
+  const duty=dutyText(fight.zone||area);
+  const trial=extremeTrials.get(zoneId);
+  const labels=[duty,dutyText(area),dutyText(fight.title)];
+  if(zoneId===1140)return null;
+  const alias=trial||[...extremeTrials.values()].find(([title])=>
+    labels.some(s=>tierOf(s)==='extreme' && baseDuty(s)===dutyText(title)));
+  const tier=alias?'extreme':labels.map(tierOf).find(Boolean);
+  const names=new Set((alias?alias:[fight.zone,area,fight.title,fight.target?.name]).map(baseDuty)
+    .filter(n=>n && !['all','target','encounter','unknown'].includes(n)));
+  const signature=JSON.stringify([zoneId,tier,...names]);
+  const last=detectedRanks.get(fight.series);
+  if(last?.catalog===catalog && signature===last.signature)return last.choice;
+  let matches=catalog.filter(c=>{
+    if(!names.has(baseDuty(c.encounter)))return false;
+    const kind=tierOf(dutyText(c.encounter))||tierOf(dutyText(c.group))||tierOf(dutyText(c.level));
+    if(!tier)return (!kind||kind==='normal') && ![...extremeTrials.values()].some(pair=>pair.map(dutyText).includes(baseDuty(c.encounter)));
+    return tier===kind;
+  });
+  // Older V1 catalogs synthesize 100 and 101 for every zone. An EX
+  // zone uses the standard filter when both synthetic options are present.
+  if(tier==='extreme' && matches.some(c=>c.level==='Standard · 100'))
+    matches=matches.filter(c=>c.level!=='Savage · 101');
+  const choice=matches.length===1?matches[0]:null;
+  detectedRanks.set(fight.series,{signature,catalog,choice});
+  return choice;
+}
+const rankChoice=fight=>linked(fight)||detectRank(fight);
 function setLinkForPull(choice) {
   const fight=pinned||data.current;
   if(!fight) return;
   const key=encounterKey(fight);
   if(key) {
     if(choice) links.set(key,choice);
-    else links.delete(key);
+    else if(links.has(key))links.delete(key);
+    else links.delete(JSON.stringify(JSON.parse(key).slice(0,2)));
     try {localStorage.setItem('aetherglass-links',JSON.stringify([...links]))} catch {}
   } else {
     if(choice) pullLinks.set(fight.series,choice);
     else pullLinks.delete(fight.series);
   }
+  if(choice) skippedRanks.delete(fight.series);
+  else skippedRanks.add(fight.series);
   pickerFor=null;
   clearReport(fight);
   if(fight===data.current || (key && data.current && key===encounterKey(data.current))) records.refresh();
@@ -41,12 +97,40 @@ function actor(fight,p) {
   if(!parts) return null;
   const name=parts[1].trim(),suffix=parts[2]||parts[3];
   if(!/^[\p{L}'-]{1,20} [\p{L}'-]{1,20}$/u.test(name) || !Object.hasOwnProperty.call(colors,p.job)) return null;
-  let world=p.world||suffix;
+  const valid=w=>w && !/^(0|65535|unknown|n\/a|-)$/i.test(w);
+  const self=p.key===personalKey(fight);
+  let world=valid(p.world)?p.world:suffix;
+  if(!world && self)world=fight.context.homeWorld;
   if(!world) {
-    const people=fight.context.roster.filter(m=>m?.name===name);
-    if(people.length===1) world=people[0].worldId;
+    const people=fight.context.roster.filter(m=>m?.name===name || (self && m?.name==='YOU'));
+    const own=self && fight.context.primaryId && people.find(m=>actorId(m)===actorId({id:fight.context.primaryId}));
+    const member=own||(people.length===1?people[0]:null);
+    world=member?.worldId||member?.worldID||member?.WorldID||member?.worldName;
   }
-  return world ? {name,world,job:p.job} : null;
+  return valid(world) ? {name,world,job:p.job} : null;
+}
+let homeRetry=0;
+function resolveHome(fight){
+  const api=window.OverlayPluginApi;
+  if(!api?.ready || !identity || homeWorld || connection.mode==='none' ||
+     !opts.showRank || !rankChoice(fight) || Date.now()<homeRetry)return;
+  const row=fight.rows.find(p=>p.key===personalKey(fight));
+  if(!row || actor(fight,row))return;
+  const name=identity,id=primaryId;
+  homeRetry=Date.now()+15000;
+  try{
+    api.callHandler(JSON.stringify({call:'getCombatants',names:[name],props:['ID','Name','WorldID']}),raw=>{
+      if(name!==identity || id!==primaryId)return;
+      try{
+        const result=typeof raw==='string'?JSON.parse(raw):raw;
+        const matches=result.combatants.filter(c=>c.Name===name && (!id||actorId(c)===actorId({id})));
+        if(matches.length!==1 || !(matches[0].WorldID>0 && matches[0].WorldID<65535))return;
+        homeWorld=matches[0].WorldID;
+        if(data.current?.active)data.current.context.homeWorld=homeWorld;
+        render();
+      }catch{}
+    });
+  }catch{}
 }
 async function localRequest(route,body) {
   const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),route==='connection'?2500:45000);
@@ -238,7 +322,7 @@ function place(fight,p) {
   if(!opts.showRank) return {};
   if(DEMO) return demoPlace(fight,p);
   if(!hosted || connection.mode==='none') return {};
-  const choice=linked(fight);
+  const choice=rankChoice(fight);
   if(!choice) return {};
   const player=actor(fight,p);
   if(!player) return {missing:true};
@@ -263,6 +347,9 @@ function place(fight,p) {
   return item;
 }
 function withPlaces(fight,metric) {
+  if(hosted && opts.autoRanks && opts.showRank && connection.mode!=='none' &&
+     !catalog && !loading && Date.now()>=retryAfter)loadCatalog();
+  if(hosted && fight.active && fight===data.current)resolveHome(fight);
   const ranked=displayedRanking(withRates(fight),metric,opts.hideNpcs);
   for(const p of ranked.rows) {
     p.board=place(fight,p);
@@ -278,7 +365,7 @@ function boardLabel(p) {
   if(DEMO) return 'Simulated FFLogs rDPS · '+rankDescription(p);
   if(!hosted) return 'FFLogs · Start the local helper';
   if(connection.mode==='none') return 'FFLogs · Set up a key in Settings';
-  if(!linked(pinned||data.current)) return 'FFLogs · Link this fight in Settings';
+  if(!rankChoice(pinned||data.current)) return 'FFLogs · Link this fight in Settings';
   if(p.board.missing) return 'FFLogs · Missing character, home world or job';
   if(p.board.pending) return 'FFLogs · Checking public rank';
   if(p.board.error) return 'FFLogs · Service unavailable';
@@ -296,7 +383,7 @@ async function loadCatalog() {
       const levels=z.difficulties?.filter(d=>d?.id>0)||[];
       if(!levels.length) levels.push({id:null,name:'Highest'});
       for(const e of z.encounters||[]) if(e?.id) for(const d of levels) {
-        choices.push({zone:z.id,boss:e.id,difficulty:d.id,label:z.name+' · '+e.name+' ('+d.name+')'});
+        choices.push({encounter:e.name,group:z.name,level:d.name,zone:z.id,boss:e.id,difficulty:d.id,label:z.name+' · '+e.name+' ('+d.name+')'});
       }
     }
     if(!choices.length) throw Error('Empty catalog');
@@ -317,7 +404,7 @@ function boardSettings(fight) {
     ?'V2 configured. Saving a valid V1 key switches to V1 for this session.'
     :'A successful test keeps the key until you close the helper.';
   if(connection.mode==='none') {state.textContent='';return}
-  if(!fight) {state.textContent='Start a pull to link an FFLogs encounter.';return}
+  if(!fight) {state.textContent='Start a pull to detect the encounter.';return}
   if(!catalog) {
     if(!loading && Date.now()>=retryAfter) loadCatalog();
     state.textContent=loading?'Loading FFLogs encounters…':'FFLogs unavailable. Check the helper and credentials, then reopen Settings in 30 seconds.';
@@ -325,7 +412,16 @@ function boardSettings(fight) {
   }
   $('ffControls').hidden=false;
   const choice=linked(fight),key=encounterKey(fight);
-  state.textContent=choice?'FFLogs · rDPS · '+choice.label:'Choose the FFLogs fight and difficulty for this pull.';
+  const detected=detectRank(fight);
+  state.textContent=choice?'Linked · rDPS · '+choice.label:detected?'Auto rank · rDPS · '+detected.label:
+    'Choose the FFLogs fight and difficulty if no unique match is available.';
+  if((choice||detected) && opts.showRank){
+    const me=fight.rows.find(p=>p.key===personalKey(fight));
+    const info=me && place(fight,me);
+    state.textContent+=' · '+(!info||info.missing?'Waiting for character, job or home world':
+      info.pending?'Checking your rank…':info.error?'Rank request failed':info.rank?'Your place #'+info.rank:'No public place returned for your job');
+  }
+  $('ffClear').textContent=choice?'Unlink':'Skip auto rank for this pull';
   $('ffFight').textContent=fight.title+' · '+(key?'Saved for this ACT title and zone':'This pull only');
   const picker=$('ffBoss');
   if(pickerFor!==(key||fight.series)) {
@@ -353,7 +449,7 @@ function boardSettings(fight) {
     $('ffClear').onclick=()=>setLinkForPull(null);
   }
   $('ffLink').disabled=!picker.value;
-  $('ffClear').disabled=!choice;
+  $('ffClear').disabled=!choice&&!detected;
 }
 
 let reports=new WeakMap(),inputFight=null;
