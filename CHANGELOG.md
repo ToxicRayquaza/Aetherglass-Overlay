@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.46.2 Beta (v1.4.8-beta)
+
+- Paste a helper pairing code in Settings → FFLogs, then select Pair and test.
+- If clipboard access is blocked, the field receives focus for keyboard entry.
+
 ## 1.46.1 Beta (v1.4.7-beta)
 
 - Let ACT handle dragging for both overlays to avoid the Chromium drag-region callback implicated in lock crashes on OverlayPlugin 0.19.114.

@@ -28,7 +28,20 @@ const {installedTag}=require('../src/updates');
    await p.goto(base);
    await p.waitForURL('**/Aetherglass.html');
    await p.waitForFunction(()=>window.ready&&document.querySelector('#webCache').textContent.includes('ready'));
-   await p.click('#prefs');await p.click('#updateTab');
+   await p.click('#prefs');await p.click('#logsTab');
+   await p.evaluate(()=>Object.defineProperty(navigator,'clipboard',{configurable:true,value:{
+     readText:async()=>{if(!window.sample)throw Error('Denied');return window.sample}
+   }}));
+   await p.click('#pastePair');
+   assert.equal(await p.evaluate(()=>document.activeElement.id),'pairCode');
+   await p.evaluate(()=>window.sample='  abcdefgh123456_-  ');
+   await p.click('#pastePair');
+   assert.equal(await p.inputValue('#pairCode'),'abcdefgh123456_-');
+   await p.evaluate(()=>window.sample='abcdefghijklmnop-extra');
+   await p.click('#pastePair');
+   assert.equal(await p.inputValue('#pairCode'),'abcdefgh123456_-');
+   assert.match(await p.textContent('#pasteStatus'),/16-character/);
+   await p.click('#updateTab');
    await p.click('#versions');await p.waitForSelector('#versionList button');
    assert.match(await p.textContent('#versionList'),/current/);
    await p.check('#webAuto');

@@ -189,10 +189,34 @@ function setupConnection() {
   if(pagesMode){
     $('pairBox').hidden=false;
     $('autoHint').hidden=$('ffGuide').hidden=true;
+    const field=$('pairCode'), paste=$('pastePair'), status=$('pasteStatus');
+    const validCode=code=>/^[a-zA-Z0-9_-]{16}$/.test(code);
+    field.oninput=()=>{status.textContent=''};
+    paste.onclick=async()=>{
+      paste.disabled=$('pairButton').disabled=true;
+      field.readOnly=true;
+      try{
+        const code=(await navigator.clipboard.readText()).trim();
+        if(validCode(code)){
+          field.value=code;
+          status.textContent='Code pasted. Select Pair and test.';
+        }else{
+          status.textContent='Copy just the 16-character helper code and try again.';
+        }
+      }catch{
+        status.textContent='Clipboard unavailable. Press Ctrl+V or type the code.';
+        field.focus();
+        field.select();
+      }finally{
+        field.readOnly=false;
+        paste.disabled=$('pairButton').disabled=false;
+      }
+    };
     $('pairButton').onclick=()=>{
+      status.textContent='';
       const code=$('pairCode').value.trim();
       $('pairCode').value='';
-      if(!/^[a-zA-Z0-9_-]{16}$/.test(code)){
+      if(!validCode(code)){
         $('verifyHint').textContent='Enter the 16-character code from the helper window.';
         return;
       }

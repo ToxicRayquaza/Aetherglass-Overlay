@@ -1,4 +1,4 @@
-# Aetherglass · 1.46.1 Beta
+# Aetherglass · 1.46.2 Beta
 
 A customizable FFXIV damage and healing meter for Advanced Combat Tracker on Windows. [Try a simulated fight](https://toxicrayquaza.github.io/Aetherglass-Overlay/Demo.html) or [preview job borders](https://toxicrayquaza.github.io/Aetherglass-Overlay/Borders.html). Square Enix prohibits third-party tools. In-game use carries account risk.
 

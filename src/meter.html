@@ -220,7 +220,11 @@
           <div id="pairBox" hidden>
             <h2>Pair with your local helper</h2>
             <small>Optional · Run Start-FFLogs-V2.cmd with your client credentials. For V1 run Start-FFLogs.cmd and save the key in a browser at http://127.0.0.1:17362/Aetherglass.html. Paste only the helper window’s pairing code here. Pair again after reload.</small>
-            <input type="password" id="pairCode" maxlength="16" autocomplete="off" placeholder="Helper pairing code">
+            <div style="display:flex;align-items:center;gap:.4em">
+              <input type="password" id="pairCode" style="flex:1;min-width:0" maxlength="16" autocomplete="off" aria-label="Helper pairing code" placeholder="Helper pairing code">
+              <button type="button" class="copy" style="width:auto" id="pastePair" title="Paste pairing code from clipboard">Paste</button>
+            </div>
+            <small id="pasteStatus" role="status"></small>
             <button class="copy" id="pairButton">Pair and test</button>
           </div>
           <div id="ffHealth" role="status" aria-live="polite">
