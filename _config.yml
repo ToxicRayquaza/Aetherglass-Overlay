@@ -10,7 +10,6 @@ exclude:
   - installer.js
   - pages.js
   - personal.js
-  - v1.js
   - README.md
   - RELEASING.md
   - CHANGELOG.md

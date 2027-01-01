@@ -60,7 +60,7 @@ const {pathToFileURL}=require('node:url');
   assert(await p.isDisabled('#loadLook'));
   await p.click('#logsTab');
   await p.click('#ffGuide summary');
-  for(const text of ['Start-FFLogs.cmd','Start-FFLogs-V2.cmd','Link encounter'])
+  for(const text of ['Forget-FFLogs-V2.cmd','Enable auto-launch','DPAPI','Start-FFLogs-V2.cmd','Link encounter'])
     assert((await p.innerText('#ffGuide')).includes(text));
   await p.click('#styleTab');
   assert.equal(await p.locator('input[type=color]').count(),0);

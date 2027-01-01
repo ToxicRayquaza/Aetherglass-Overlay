@@ -5,7 +5,7 @@ const {createHash}=require('node:crypto');
 const {installedTag,releaseCandidate,newerTag}=require('./src/updates');
 const repo='ToxicRayquaza/Aetherglass-Overlay';
 const api='https://api.github.com/repos/'+repo+'/releases';
-const runtime=['Records.html','Borders.html','Demo.html','fflogs.js','personal.js','v1.js',
+const runtime=['Records.html','Borders.html','Demo.html','fflogs.js','personal.js',
   'src/percentile.js','installer.js','src/updates.js','Aetherglass.html'];
 
 function requireValid(ok){if(!ok)throw Error('Invalid update')}

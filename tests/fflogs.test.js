@@ -87,7 +87,7 @@ test('color boundaries are inclusive at the lower edge and never round up',()=>{
 
 test('Pages pairing allows data queries only for the exact origin and session',async t=>{
  const code='test-session';
- const app=companion(null,fetch,code).listen(0,'127.0.0.1');
+ const app=companion(null,code).listen(0,'127.0.0.1');
  await once(app,'listening');t.after(()=>app.close());
  const site='https://toxicrayquaza.github.io';
  const send=(path,origin=site,key=code,method='POST')=>fetch('http://127.0.0.1:'+app.address().port+'/'+path,
@@ -99,18 +99,57 @@ test('Pages pairing allows data queries only for the exact origin and session',a
  for(const path of ['forget','test','install-update'])assert.equal((await send(path)).status,403);
 });
 
-test('All jobs per-boss All Stars across partitions, independent of tier, job and percentile',async()=>{
+test('Current job per-boss All Stars across partitions',async()=>{
   const {profilePlace}=require('../fflogs');
-  const row={encounter:{id:12},spec:'Bard',rankPercent:97,bestRank:5,allStars:{rank:'7,847',points:104.37}};
+  const row={encounter:{id:12},spec:'Sage',rankPercent:97,bestRank:5,allStars:{rank:'7,847',points:104.37}};
   const zone={difficulty:101,metric:'rdps',allStars:[{rank:2829}],rankings:[{encounter:{id:13},allStars:{rank:3}},row]};
   const read=(z={},c={})=>profilePlace(async(q,v)=>{
     assert.match(q,/partition:-1/);
-    assert.doesNotMatch(q,/specName/);
+    assert.match(q,/specName:\$spec/);
+    assert.equal(v.spec,vars.spec);
     assert.equal(v.zone,44);
     return {characterData:{character:{...character,zoneRankings:{...zone,...z},...c}}};
   },{...vars,zone:44});
   assert.deepEqual(await read(),{rank:7847,percentile:97});
-  for(const z of [{difficulty:100},{metric:'ndps'},{rankings:[row,row]},{rankings:[{...row,allStars:null}]},
+  for(const z of [{rankings:[{...row,spec:'Bard'}]},{rankings:[{...row,bestSpec:'Bard'}]},{difficulty:100},{metric:'ndps'},{rankings:[row,row]},{rankings:[{...row,allStars:null}]},
     {rankings:[{...row,private:true}]},{rankings:[zone.rankings[0]]}])assert.equal((await read(z)).rank,null);
   for(const c of [{hidden:true},{server:{slug:'lich'}},{name:'Different Player'}])assert.equal((await read({},c)).rank,null);
+});
+
+test('same player and boss cache separate All Stars results by job',async t=>{
+  const calls=[];
+  const s=companion(async(q,{spec})=>{
+    calls.push(spec);
+    const row={encounter:{id:12},spec,allStars:{rank:spec==='Sage'?45:92}};
+    return {characterData:{character:{...character,zoneRankings:{rankings:spec==='Bard'?[]:[row]}}}};
+  }).listen(0,'127.0.0.1');
+  await once(s,'listening');
+  t.after(()=>s.close());
+  const origin='http://127.0.0.1:'+s.address().port;
+  for(const [job,rank] of [['SGE',45],['WHM',92],['BRD',null],['SGE',45]]){
+    const res=await fetch(origin+'/rank',{method:'POST',headers:{origin,'Content-Type':'application/json'},
+      body:JSON.stringify({world:66,name:vars.name,boss:12,difficulty:101,zone:44,job})});
+    assert.equal((await res.json()).rank,rank);
+  }
+  assert.deepEqual(calls,['Sage','WhiteMage','Bard']);
+});
+
+test('V2 verifies live, rejects removed credential routes and retains session on failure',async t=>{
+  let fail=false;
+  const server=companion(async()=>{
+    if(fail)throw Error('private error');
+    return {worldData:{zones:[{encounters:[{id:1}]}]}};
+  }).listen(0,'127.0.0.1');
+  await once(server,'listening');
+  t.after(()=>server.close());
+  const origin='http://127.0.0.1:'+server.address().port;
+  const post=path=>fetch(origin+'/'+path,{method:'POST',headers:{origin,'content-type':'application/json'},body:'{}'});
+  const first=await (await post('verify')).json();
+  assert.equal(first.mode,'v2');
+  fail=true;
+  const result=await post('verify');
+  assert.equal(result.status,502);
+  assert.deepEqual(await result.json(),{reason:'service'});
+  assert.deepEqual(await (await post('connection')).json(),first);
+  for(const path of ['test','forget'])assert.equal((await post(path)).status,404);
 });

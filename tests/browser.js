@@ -155,7 +155,7 @@ const verify=packet=>{
         encounters:[{id:20,name:'Flame'},{id:21,name:'Ice'}],difficulties:[{id:101,name:'Savage'}]},{id:5,name:'Trials III (Extreme)',encounters:[{id:37,name:'Golbez'}],difficulties:[{id:100,name:'Standard'}]}]}};
       calls.push(v);
       return {characterData:{character:{id:45,name:v.name,hidden:false,server:{slug:v.slug},
-        zoneRankings:{difficulty:v.difficulty,rankings:(v.zone===5?[37]:[20,21]).map(id=>({encounter:{id},rankPercent:97,allStars:{rank:id===37?145:id===20?519:41}}))}}}};
+        zoneRankings:{difficulty:v.difficulty,rankings:(v.zone===5?[37]:[20,21]).map(id=>({encounter:{id},spec:v.spec,rankPercent:97,allStars:{rank:id===37?145:id===20?519:41}}))}}}};
     });
     helper.listen(0,'127.0.0.1');
     await once(helper,'listening');
@@ -179,7 +179,7 @@ const verify=packet=>{
     assert.deepEqual(await ranks(),['N/A','#519']);
     await p.click('[data-metric=hps]');
     assert.deepEqual(await ranks(),['#519','N/A']);
-    assert.deepEqual(calls,[{name:'Local Player',slug:'gilgamesh',region:'NA',zone:11,difficulty:101}]);
+    assert.deepEqual(calls,[{name:'Local Player',slug:'gilgamesh',region:'NA',zone:11,difficulty:101,spec:'Sage'}]);
     await send({...active,isActive:'false'});
     await send({...active,Encounter:{title:'Next boss',DURATION:1}});
     assert.deepEqual(await ranks(),['N/A','N/A']);
@@ -241,23 +241,15 @@ const verify=packet=>{
     assert.equal(await text('#helperLight'),'Connected');
     await new Promise(resolve=>helper.close(resolve));
     console.log('PASS cached offline reload, disconnected status and reconnect');
-    let tests=0;
-    helper=require('../fflogs').companion(null,async address=>{
-      const url=new URL(address);
-      const key=url.searchParams.get('api_key');
-      if(url.pathname==='/v1/zones'){
-        tests++;
-        if(key==='invalid') return Response.json({error:'invalid'}, {status:401});
-        return Response.json([{id:11,name:'Abyss',encounters:[{id:20,name:'Flame'}]}]);
-      }
-      if(url.pathname.startsWith('/v1/parses/')) {
-        const total={rdps:890,ndps:560,dps:640}[url.searchParams.get('metric')];
-        return Response.json([{encounterID:20,spec:'Sage',server:'Gilgamesh',difficulty:101,
-          characterName:'Local Player',reportID:'AbCdEf1234567890',fightID:3,duration:10000,total}]);
-      }
-      assert.equal(url.pathname,'/v1/rankings/character/Local%20Player/gilgamesh/NA');
-      return Response.json([{encounterID:20,spec:'Sage',server:'Gilgamesh',difficulty:101,
-        characterName:'Local Player',rank:key==='mock-secret'?216:81}]);
+    helper=require('../fflogs').companion(async(q,v)=>{
+      if(q.includes('query Catalog'))return {worldData:{zones:[{id:11,name:'Abyss',
+        encounters:[{id:20,name:'Flame'}],difficulties:[{id:101,name:'Savage'}]}]}};
+      const metric=q.match(/metric:(\w+)/)?.[1];
+      const amount={rdps:890,ndps:560,dps:640}[metric];
+      return {characterData:{character:{id:45,name:v.name,hidden:false,server:{slug:v.slug},
+        zoneRankings:{difficulty:101,rankings:[{encounter:{id:20},spec:v.spec,allStars:{rank:81}}]},
+        encounterRankings:{difficulty:101,metric,ranks:[{spec:v.spec,amount,duration:10000,
+          report:{code:'AbCdEf1234567890',fightID:3}}]}}}};
     }).listen(0,'127.0.0.1');
     await once(helper,'listening');
     await p.setViewportSize({width:460,height:560});
@@ -265,40 +257,8 @@ const verify=packet=>{
     await p.click('#prefs');
     await p.click('#logsTab');
     await p.click('#verifyLogs');
-    await p.waitForSelector('#helperLight[data-ok=yes]');
-    assert.equal(await text('#apiLight'),'Not connected');
-    await p.click('#ffTest');
-    assert.match(await text('#ffResult'),/Enter/);
-    assert.equal(tests,0);
-    assert.equal(await p.getAttribute('#ffKey','type'),'password');
-    const result=part=>p.waitForFunction(part=>document.querySelector('#ffResult').textContent.includes(part),part);
-    async function enter(key,expected){
-      await p.fill('#ffKey',key);
-      await p.click('#ffTest');
-      await result(expected);
-      assert.equal(await p.inputValue('#ffKey'),'');
-    }
-    await enter('invalid','denied');
-    assert(!await p.isVisible('#ffForget'));
-    await enter(' mock-secret ','Connected');
-    assert.match(await p.getAttribute('#ffKey','placeholder'),/^•+$/);
-    if(process.env.CAPTURE_SETTINGS) await p.locator('#meter').screenshot({path:'Connection.png'});
-    await p.click('#ffTest');
-    await result('Connected');
-    assert.equal(tests,3);
-    await p.click('#verifyLogs');
-    await p.waitForFunction(()=>!document.querySelector('#verifyLogs').disabled);
-    assert.equal(tests,4);
-    assert.equal(await text('#apiLight'),'Connected · V1');
-    await p.fill('#ffKey','unsubmitted-key');
-    await p.click('#back');
-    assert.equal(await p.inputValue('#ffKey'),'');
-    await p.reload();
-    await p.click('#prefs');
-    await p.click('#logsTab');
-    await result('key active');
-    assert.equal(await p.inputValue('#ffKey'),'');
-    assert.match(await p.getAttribute('#ffKey','placeholder'),/^•+$/);
+    await p.waitForSelector('#apiLight[data-ok=yes]');
+    assert.equal(await p.locator('#ffKey').count(),0);
     await p.evaluate(()=>{window.OverlayPluginApi={ready:true,callHandler:q=>window.request=JSON.parse(q)}});
     await p.waitForFunction(()=>window.request);
     await send({type:'ChangePrimaryPlayer',charName:'Local Player'});
@@ -307,17 +267,6 @@ const verify=packet=>{
     await p.fill('#ffSearch','Flame Savage');
     await p.click('#ffLink');
     await p.click('#back');
-    await p.waitForFunction(()=>document.querySelector('#list .row:last-child .rank').textContent==='#216');
-    await p.click('[data-metric=hps]');
-    assert.deepEqual(await ranks(),['#216','N/A']);
-    await p.click('#prefs');
-    await enter('invalid','Previous key retained');
-    await p.click('#back');
-    assert.deepEqual(await ranks(),['#216','N/A']);
-    await p.click('#prefs');
-    await enter('second-secret','Connected');
-    await p.click('#back');
-    await p.waitForFunction(()=>document.querySelector('#list .row .rank').textContent==='#81');
     await p.click('#prefs');
     await p.click('#combatTab');
     for(const id of ['Rdps','Ndps','Adps']) await p.check('#show'+id);
@@ -351,18 +300,9 @@ const verify=packet=>{
     await p.click('#prefs');
     await p.setViewportSize({width:320,height:360});
     assert(await p.evaluate(()=>document.querySelector('#settings').scrollWidth<=document.querySelector('#settings').clientWidth+1));
-    assert(!/mock-secret|second-secret|unsubmitted-key/.test(await p.evaluate(()=>
-      JSON.stringify([localStorage,sessionStorage,location.href,document.documentElement.outerHTML]))));
     await p.click('#combatTab');
     await p.uncheck('#showRank');
     await p.click('#logsTab');
-    await p.click('#ffForget');
-    await result('removed');
-    await p.click('#combatTab');
-    await p.check('#showRank');
-    await p.click('#back');
-    assert.deepEqual(await ranks(),['N/A','N/A']);
-    console.log('PASS V1 masking, test before combat, retest, reload, invalid replacement, ranks, removal and sizing');
     console.log('PASS completed pull import, missing data, replay isolation, clearing');
     await p.goto(url('Demo'));
     await p.setViewportSize({width:460,height:620});

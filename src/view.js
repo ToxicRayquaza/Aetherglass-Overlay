@@ -18,7 +18,7 @@ const defaults={...studioDefaults,autoUpdates:pagesMode,releaseTrack:'beta',
   myStat:false,myTrend:false,myGoal:false,goalRate:35000,myDelta:false,leaderGap:false,
   burstClock:false,paceCheck:false,roleLens:'all',deathLog:false,sessionStats:false,
   iconBorder:DEMO?'snow':'off',borderScope:'self',recordStyle:DEMO?'commendation':'classic',
-  recordBorder:true,recordClear:false,personalTheme:DEMO?'frost':'standard',hideNpcs:false,celebrate:true,popVolume:35,metric:'dps',autoRanks:true,showRank:true,compact:false,private:false,target:true,opacity:95,size:15,enrage:0,
+  recordBorder:true,recordClear:false,personalTheme:DEMO?'frost':'standard',hideNpcs:false,celebrate:true,popVolume:35,metric:'dps',autoRates:true,autoRanks:true,showRank:true,compact:false,private:false,target:true,opacity:95,size:15,enrage:0,
   showDps:true,showRdps:DEMO,showNdps:DEMO,showAdps:DEMO,compare:true,
   icons:true,highlight:true,summaryOn:true,numbers:'short',font:'system',scale:100,width:DEMO?480:900,
   gap:4,rowPad:4,rows:0,rounding:10,barOpacity:50,barMode:'job',border:true,motion:true,
@@ -356,7 +356,6 @@ function showHistory() {
   }
 }
 function openPanel(name) {
-  if(panel==='settings') $('ffKey').value='';
   panel=name;
   if(hosted && name==='settings') refreshConnection();
   $('content').scrollTop=0;
@@ -404,7 +403,7 @@ function render() {
   const missing=need.some(key=>!ranked?.rows.some(p=>p[key]!=null));
   $('source').hidden=!!panel||!fight||!need.length||DEMO||(!missing&&!imported?.count);
   $('source').textContent=imported?.count?'FFLogs · Fight '+imported.fight+' · '+imported.count+' imported values':
-    fight?.active?'Missing buff data · See FFLogs settings':'Missing adjusted data · Load a public FFLogs fight';
+    rateStatus(fight) || 'Adjusted DPS · See FFLogs settings';
   connectionStatus();
   renderTop(fight,ranked);
   raidHud(fight,ranked);
@@ -510,7 +509,6 @@ function applySettings(sync=false) {
   render();
 }
 function selectTab(tab) {
-  $('ffKey').value='';
   for(const item of $('tabs').children){
     const active=item===tab;
     item.setAttribute('aria-selected',active);
@@ -585,7 +583,7 @@ for(const btn of $('palettes').children) btn.onclick=()=>{
   applySettings(true);
 };
 $('sourceHelp').textContent=DEMO?'Simulated buff contributions. Choose a metric on the meter to sort.':
-  'Live adjusted metrics need an enriched feed. For a finished pull, import a public fight in FFLogs. Missing values show N/A.';
+  'Live adjusted metrics need an enriched feed. After combat, the helper automatically checks for a matching public upload. Missing values show N/A.';
 $('source').onclick=()=>{openPanel('settings');selectTab($('logsTab'))};
 window.addEventListener('resize',()=>render());
 $('goalRate').onchange=()=>applySettings(true);
@@ -649,6 +647,7 @@ function receive(event) {
       const before=data.history[0];
       const last=data.current;
       data.push(event,liveTarget,{identity,roster,zone,zoneId,primaryId,homeWorld});
+      observeRates(last,data.current,event);
       records.observe(last,data.current,event);
       lastUpdate=Date.now();
       if(panel==='history' && (before!==data.history[0] || (data.current && !$('history').querySelector('.copy')))) showHistory();

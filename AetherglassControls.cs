@@ -13,14 +13,14 @@ public sealed class AetherglassControls : IActPluginV1
     private string approvedFolder;
     private static string Preference {
         get { return System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "Aetherglass", "helper-folder.txt"); }
+            "Aetherglass", "helper-v2-folder.txt"); }
     }
 
     private static bool ValidFolder(string folder)
     {
         if (String.IsNullOrEmpty(folder) || !System.IO.Path.IsPathRooted(folder) ||
             new Uri(folder).IsUnc || System.IO.Path.GetFullPath(folder) != folder) return false;
-        foreach (string file in new string[]{"Start-FFLogs.cmd", "fflogs.js", "Aetherglass.html"}) {
+        foreach (string file in new string[]{"Start-FFLogs-V2.cmd", "fflogs.js", "Aetherglass.html"}) {
             string path = System.IO.Path.Combine(folder,file);
             if (!System.IO.File.Exists(path) || (System.IO.File.GetAttributes(path) & System.IO.FileAttributes.ReparsePoint) != 0) return false;
         }
@@ -49,12 +49,12 @@ public sealed class AetherglassControls : IActPluginV1
                     return;
                 }
                 using (OpenFileDialog dialog = new OpenFileDialog()) {
-                    dialog.Title = "Choose Start-FFLogs.cmd from your trusted Aetherglass installation";
-                    dialog.Filter = "Aetherglass launcher|Start-FFLogs.cmd";
+                    dialog.Title = "Choose Start-FFLogs-V2.cmd from your trusted Aetherglass installation";
+                    dialog.Filter = "Aetherglass launcher|Start-FFLogs-V2.cmd";
                     dialog.RestoreDirectory = true;
                     if (dialog.ShowDialog() != DialogResult.OK) return;
                     string folder = System.IO.Path.GetDirectoryName(dialog.FileName);
-                    if (!String.Equals(System.IO.Path.GetFileName(dialog.FileName),"Start-FFLogs.cmd",StringComparison.OrdinalIgnoreCase) ||
+                    if (!String.Equals(System.IO.Path.GetFileName(dialog.FileName),"Start-FFLogs-V2.cmd",StringComparison.OrdinalIgnoreCase) ||
                         !ValidFolder(folder)) throw new InvalidOperationException();
                     if (MessageBox.Show("Allow ACT to start this script when the localhost meter loads? Only approve a trusted folder.\n\n" + dialog.FileName,
                         "Aetherglass", MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
@@ -95,7 +95,7 @@ public sealed class AetherglassControls : IActPluginV1
                         if (!ValidFolder(approvedFolder)) throw new InvalidOperationException();
                         // No URL, path or command argument from the browser is executed.
                         var start = new System.Diagnostics.ProcessStartInfo(
-                            System.IO.Path.Combine(Environment.SystemDirectory,"cmd.exe"), "/d /c .\\Start-FFLogs.cmd");
+                            System.IO.Path.Combine(Environment.SystemDirectory,"cmd.exe"), "/d /c .\\Start-FFLogs-V2.cmd");
                         start.WorkingDirectory = approvedFolder;
                         start.UseShellExecute = false;
                         using (var child = System.Diagnostics.Process.Start(start)) {}

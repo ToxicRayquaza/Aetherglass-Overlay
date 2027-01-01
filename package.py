@@ -11,8 +11,8 @@ tag = re.search(r"const installedTag='(v\d+\.\d+\.\d+(?:-beta)?)';",
                 (root/'src/updates.js').read_text(encoding='utf8'))[1]
 files = """
 Aetherglass.html Demo.html Records.html Borders.html
-AetherglassControls.cs Start-FFLogs.cmd Start-FFLogs-V2.cmd
-installer.js Update.cmd fflogs.js v1.js personal.js src/percentile.js
+AetherglassControls.cs Forget-FFLogs-V2.cmd Start-FFLogs-V2.cmd
+installer.js Update.cmd fflogs.js personal.js src/percentile.js
 LICENSE README.md PRIVACY.md SECURITY.md NOTICE.md CHANGELOG.md
 RELEASING.md pages.js src/offline.js tests/pages-browser.js
 """.split()
@@ -27,7 +27,7 @@ files += ['tests/'+x for x in """
 ControlsHarness.cs alliance-browser.js alliance.test.js borders-browser.js browser.js
 fflogs.test.js metrics.test.js model.test.js quality-browser.js raid-browser.js
 records-browser.js records.test.js studio-browser.js themes-browser.js
-installer.test.js updates-browser.js updates.test.js v1.test.js windows-browser.js
+installer.test.js updates-browser.js updates.test.js automatic-browser.js windows-browser.js
 """.split()]
 
 def check(name, data):
@@ -65,6 +65,11 @@ if __name__ == '__main__':
             info.external_attr = 0o100644 << 16
             z.writestr(info,data,compress_type=zipfile.ZIP_DEFLATED)
     digest = hashlib.sha256(archive.read_bytes()).hexdigest()
+    # Pre-1.5 local installers require a different file list and launcher.
+    if tag == 'v1.5.0':
+        (dist/'SHA256SUMS.txt').write_text(digest+'  '+archive.name+'\n',encoding='ascii')
+        print(archive.name, digest)
+        raise SystemExit(0)
     runtime = json.loads(subprocess.check_output(['node','-p',"JSON.stringify(require('./installer').runtime)"],cwd=root))
     update = dist/('Aetherglass-'+tag+'.json')
     update.write_bytes(json.dumps({'format':1,'version':tag,

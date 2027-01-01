@@ -219,7 +219,7 @@
           <h2>FFLogs connection</h2>
           <div id="pairBox" hidden>
             <h2>Pair with your local helper</h2>
-            <small>Optional · Run Start-FFLogs-V2.cmd with your client credentials. For V1 run Start-FFLogs.cmd and save the key in a browser at http://127.0.0.1:17362/Aetherglass.html. Paste only the helper window’s pairing code here. Pair again after reload.</small>
+            <small>Optional · Run Start-FFLogs-V2.cmd with your client credentials. Paste only the helper window’s pairing code here. Pair again after reload.</small>
             <div style="display:flex;align-items:center;gap:.4em">
               <input type="password" id="pairCode" style="flex:1;min-width:0" maxlength="16" autocomplete="off" aria-label="Helper pairing code" placeholder="Helper pairing code">
               <button type="button" class="copy" style="width:auto" id="pastePair" title="Paste pairing code from clipboard">Paste</button>
@@ -233,30 +233,22 @@
           </div>
           <button type="button" class="copy" id="verifyLogs">Test connection</button>
           <small id="verifyHint"></small>
-          <small id="autoHint">Auto-launch is optional. In ACT → Plugins → AetherglassControls, select Enable auto-launch and choose Start-FFLogs.cmd.</small>
+          <small id="autoHint">Auto-launch is optional. In ACT → Plugins → AetherglassControls, select Enable auto-launch and choose Start-FFLogs-V2.cmd.</small>
           <details id="ffGuide">
-            <summary>Set up FFLogs · V1 or V2</summary>
-            <p>Install Node.js 22+ and sign in to FFLogs in your browser. Choose one method. Close the old helper before switching and leave the new one running.</p>
-            <b>V1 · Personal key (legacy)</b>
-            <p>In FFLogs account settings, find V1 · REST API and generate or copy your personal key if available. Run <code>Start-FFLogs.cmd</code>.</p>
-            <b>V2 · API client</b>
-            <p>At <code>https://www.fflogs.com/api/clients/</code> create a client for public data. Keep it confidential. Run <code>Start-FFLogs-V2.cmd</code> and enter the client ID and secret in the launcher only.</p>
-            <b>Connect the ACT overlay</b>
-            <p>Set the MiniParse URL to <code>http://127.0.0.1:17362/Aetherglass.html</code> and reload. File and helper URLs store preferences separately.</p>
-            <p><b>V1</b> · Return here, paste the key below and click Save &amp; test V1. Closing the helper clears the key.</p>
-            <p><b>V2</b> · Click Test connection and check both lights. Leave the V1 field empty. Testing a valid V1 key switches this session to V1.</p>
-            <p>Start a pull for automatic ranks. To override detection or use imports and personal bests, choose the boss and difficulty and click Link encounter. For adjusted metrics, paste a public report URL with a numbered fight and click Load fight metrics.</p>
+            <summary>Set up FFLogs V2 · Save sign-in &amp; auto-launch</summary>
+            <p>Install Node.js 22+. At <code>https://www.fflogs.com/api/clients/</code> create a client with Public Client unchecked. Use <code>http://localhost</code> for the required redirect. Public data access does not use the redirect.</p>
+            <p>Close any previous helper. Open <code>Start-FFLogs-V2.cmd</code> and enter your client ID and secret only there. Leave the window open.</p>
+            <b>Remember on this PC</b>
+            <p>Answer Y to encrypt both values for this Windows account with DPAPI. Enter skips saving. Only save on a trusted PC. To remove or change them, close the helper, run <code>Forget-FFLogs-V2.cmd</code> and confirm. Launch again to enter replacements.</p>
+            <b>Connect and verify</b>
+            <p>For local auto-launch use MiniParse at <code>http://127.0.0.1:17362/Aetherglass.html</code>. Click Test connection and check both lights. On GitHub Pages, paste only the temporary helper code and choose Pair and test after each reload. Preferences are separate by address.</p>
+            <b>Auto-launch in ACT · localhost only</b>
+            <p>Start manually once and wait for Offline copy ready. In ACT → Plugins → Plugin Listing load this ZIP’s AetherglassControls.cs once after OverlayPlugin. In AetherglassControls choose Enable auto-launch, select Start-FFLogs-V2.cmd in your trusted folder and confirm. Reload the localhost meter. Saved credentials skip the prompt. Use Disable auto-launch there to stop automatic starts.</p>
+            <p>Start a pull for automatic ranks. To override detection or use imports and personal bests, choose the boss and difficulty and click Link encounter. If a completed pull cannot be matched automatically, paste a public report URL with a numbered fight and click Load fight metrics.</p>
           </details>
         <div id="ffBox">
-          <div id="ffAuth" hidden>
-            <label for="ffKey">FFLogs API key <span>V1 · REST API</span></label>
-            <input id="ffKey" type="password" placeholder="Paste your personal key" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="ffHint">
-            <small id="ffHint">A successful test keeps the key until you close the helper.</small>
-            <button id="ffTest">Save &amp; test V1</button>
-            <button id="ffForget" hidden>Forget key</button>
-            <small id="ffResult" role="status" aria-live="polite"></small>
-          </div>
           <label><span>Detect encounter for ranks<small>With ranks enabled, matching pulls look up players by name, home world and job through FFLogs, even with names hidden. Manual links take priority.</small></span><input id="autoRanks" type="checkbox"></label>
+          <label><span>Auto-load adjusted DPS<small>With adjusted metrics enabled, check for a public upload for three minutes after combat. Sends names, worlds, jobs and encounter IDs to FFLogs even when names are hidden. Requires a separate uploader.</small></span><input id="autoRates" type="checkbox"></label>
           <small id="ffState"></small>
           <div id="ffControls" hidden>
             <small id="ffFight"></small>
@@ -270,7 +262,7 @@
 
           <div id="importBox" hidden>
             <h2>Completed pull</h2>
-            <small>Paste a public FFLogs fight URL with a numbered fight. Import checks each identified player on the linked encounter, including hidden display names.</small>
+            <small>Optional manual override · Paste a public report URL with a numbered fight. This checks each identified player, even with names hidden.</small>
             <input type="text" id="reportUrl" placeholder="https://www.fflogs.com/reports/…?fight=3" aria-label="Public FFLogs fight URL" autocomplete="off">
             <button id="loadRates">Load fight metrics</button>
             <button id="clearRates">Clear</button>

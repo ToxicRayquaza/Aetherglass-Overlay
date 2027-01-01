@@ -2,7 +2,6 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const {normalize,ranking,adjustedRates}=require('../src/model');
 const {parseV2}=require('../fflogs');
-const {rest}=require('../v1');
 test('buff credits follow FFLogs definitions without treating ACT active DPS as aDPS',()=>{
   assert.deepEqual(adjustedRates({dps:1800},1000),{rdps:null,ndps:null,adps:null});
   assert.deepEqual(adjustedRates({buffDPS:{received:120,given:200,singleTarget:35}},1000),
@@ -32,26 +31,6 @@ test('independent ordering, group totals, bars and measured zeroes',()=>{
 });
 const vars={name:'Local Player',slug:'odin',region:'EU',spec:'Sage',boss:78,zone:44,difficulty:101};
 const report={code:'AbcdEFgH12345678',fight:8,seconds:120};
-test('V1 uses exact public fight and spec, never character best, rank or percentile',async()=>{
-  let row={encounterID:78,spec:'Sage',characterName:vars.name,server:'Odin',difficulty:101,
-    duration:120000,reportID:report.code,fightID:8,rank:20,percentile:99,total:15893.4};
-  let rows=[row];
-  const client=rest('test',async url=>{
-    if(url.includes('/zones'))return Response.json([{id:44,name:'Zone',encounters:[{id:78,name:'Test'}]}]);
-    assert.match(url,/parses\/character/);
-    assert.equal(new URL(url).searchParams.get('metric'),'dps');
-    return Response.json(rows);
-  });
-  await client.test();
-  assert.equal(await client.parse(vars,'dps',report),15893.4);
-  for(const patch of [{total:undefined},{estimated:true},{hidden:true},{fightID:9},{duration:89000},{duration:'unknown'},{server:'Lich'},
-    {reportID:'Different'},{spec:'Monk'},{difficulty:100},{metric:'ndps'}]){
-    rows=[{...row,...patch}];
-    assert.equal(await client.parse(vars,'dps',report),null);
-  }
-  rows=[row,row];
-  assert.equal(await client.parse(vars,'dps',report),null);
-});
 test('V2 checks report, world and difficulty independently of public placement',async()=>{
   const kill={spec:'Sage',report:{code:report.code,fightID:8},duration:120500,amount:8765,rank:72};
   const c={id:23,name:vars.name,server:{slug:'odin'},hidden:false,
@@ -66,4 +45,17 @@ test('V2 checks report, world and difficulty independently of public placement',
   assert.equal(await parseV2(query,{...vars,difficulty:100},'ndps',report),null);
   delete kill.amount;
   assert.equal(await parseV2(query,vars,'ndps',report),null);
+});
+
+test('automatic upload discovery rejects stale, private and ambiguous records',()=>{
+  const {findUpload}=require('../personal');
+  const pull={start:Date.now(),seconds:120};
+  const row={startTime:pull.start,duration:120000,report:{code:report.code,fightID:8}};
+  const match={code:report.code,fight:8};
+  assert.deepEqual(findUpload([row],pull).match,match);
+  assert.equal(findUpload([{...row,report:null,rank:8}],pull).match,null);
+  for(const patch of [{private:true},{hidden:true},{wipe:true},{estimated:true},{duration:1},
+    {startTime:pull.start-180000},{report:null},{kill:false}])
+    assert.equal(findUpload([{...row,...patch}],pull).match,null);
+  assert.equal(findUpload([row,row],pull).ambiguous,true);
 });

@@ -35,15 +35,15 @@ const characterQuery=`query CharacterRank($name:String!, $slug:String!, $region:
   } }
 }`;
 // The top-level allStars list is a tier score. Only use the boss row.
-const profileQuery=`query BossProfile($name:String!, $slug:String!, $region:String!, $zone:Int!, $difficulty:Int!) {
+const profileQuery=`query BossProfile($name:String!, $slug:String!, $region:String!, $zone:Int!, $difficulty:Int!, $spec:String!) {
   characterData { character(name:$name,serverSlug:$slug,serverRegion:$region) {
     id name hidden server { slug }
-    zoneRankings(zoneID:$zone,difficulty:$difficulty,partition:-1,
+    zoneRankings(zoneID:$zone,difficulty:$difficulty,partition:-1,specName:$spec,
       metric:rdps,compare:Rankings,includePrivateLogs:false)
   } }
 }`;
-async function profilePlace(query,{name,slug,region,zone,difficulty,boss}) {
-  const c=(await query(profileQuery,{name,slug,region,zone,difficulty}))?.characterData?.character;
+async function profilePlace(query,{name,slug,region,zone,difficulty,boss,spec}) {
+  const c=(await query(profileQuery,{name,slug,region,zone,difficulty,spec}))?.characterData?.character;
   const missing=reason=>({rank:null,reason});
   if(!c || c.hidden!==false || !positive(c.id) || c.name?.toLowerCase()!==name.toLowerCase()
      || c.server?.slug?.toLowerCase()!==slug) return missing('profile');
@@ -52,6 +52,7 @@ async function profilePlace(query,{name,slug,region,zone,difficulty,boss}) {
     || (z.zoneID!=null && Number(z.zoneID)!==zone)
     || (z.metric && String(z.metric).toLowerCase()!=='rdps')) return missing('zone');
   const rows=z.rankings.filter(r=>Number(r?.encounter?.id)===boss && !r.hidden && !r.private
+    && [r.spec,r.bestSpec,r.allStars?.spec].every(j=>!j || sameJob(j,spec))
     && !r.estimated && (r.difficulty==null || Number(r.difficulty)===difficulty));
   if(rows.length!==1)return missing(rows.length?'ambiguous':'encounter');
   const row=rows[0], stars=row.allStars;
@@ -136,7 +137,7 @@ function api(id,secret,request=fetch) {
   };
 }
 
-// FFLogs calls adjusted DPS "dps" in both public ranking APIs.
+// FFLogs calls adjusted DPS "dps" in V2 rankings.
 const metrics={rdps:'rdps',ndps:'ndps',adps:'dps'};
 async function parseV2(query,vars,metric,report) {
   const q=characterQuery.replace('metric:rdps','metric:'+metric);
@@ -148,13 +149,17 @@ async function parseV2(query,vars,metric,report) {
   if(!Array.isArray(result?.ranks) || (vars.difficulty && Number(result.difficulty)!==vars.difficulty)
       || (result.metric && ![metric,label.toLowerCase()].includes(result.metric.toLowerCase()))) return null;
   const rows=result.ranks.filter(p=>p && sameJob(p.spec,vars.spec) && !p.hidden && !p.private &&
+    !p.invalid && !p.deleted && !p.estimated && !p.wipe && p.kill!==false && p.isKill!==false &&
+    (p.difficulty==null || Number(p.difficulty)===vars.difficulty) &&
+    (p.encounterID==null || Number(p.encounterID)===vars.boss) &&
+    (result.encounterID==null || Number(result.encounterID)===vars.boss) &&
     p.report?.code===report.code && Number(p.report.fightID)===report.fight &&
     (p.duration==null || Math.abs(Number(p.duration)/1000-report.seconds)<=10));
   if(rows.length!==1) return null;
   const amount=rows[0][label]??rows[0].amount;
   return Number.isFinite(amount)&&amount>=0?amount:null;
 }
-const {compareHistory}=require('./personal');
+const {compareHistory,findUpload}=require('./personal');
 async function historyV2(query,vars) {
   const c=(await query(characterQuery,vars))?.characterData?.character;
   const result=c?.encounterRankings;
@@ -167,7 +172,6 @@ async function historyV2(query,vars) {
     (p.encounterID==null || Number(p.encounterID)===vars.boss) &&
     (p.metric==null || p.metric.toLowerCase()==='rdps'));
 }
-const {rest}=require('./v1');
 const {randomUUID}=require('node:crypto');
 // Cache only the two static overlay pages. Never intercept API calls or updates.
 function offlineWorker(){
@@ -218,16 +222,10 @@ function offlineStatus(){
   check().catch(()=>{});
 }
 
-function companion(query=null,request=fetch,pairCode='') {
-  let v1=null,version=randomUUID(),testing=false;
-  const status=()=>({mode:v1?'v1':query?'v2':'none',version});
-  function activate(next,zones) {
-    if(v1 && v1!==next) v1.close();
-    v1=next;
-    version=randomUUID();
-    cache.clear();
-    if(zones) cache.set('catalog',{promise:Promise.resolve(zones),until:Date.now()+900000});
-  }
+function companion(query=null,pairCode='') {
+  const version=randomUUID();
+  let testing=false;
+  const status=()=>({mode:query?'v2':'none',version});
   const cache=new Map(),queue=[];
   let active=0;
   function pump() {
@@ -245,7 +243,10 @@ function companion(query=null,request=fetch,pairCode='') {
       pump();
     });
     const entry={promise,until:Date.now()+ttl};
-    promise.catch(()=>{entry.until=Date.now()+60000});
+    promise.then(value=>{
+      // A newly uploaded parse may still be indexing.
+      if(value===null)entry.until=Date.now()+3000;
+    },()=>{entry.until=Date.now()+60000});
     cache.set(key,entry);
     if(cache.size>512) cache.delete(cache.keys().next().value);
     return promise;
@@ -292,35 +293,28 @@ function companion(query=null,request=fetch,pairCode='') {
       // Always cross the network for a test, independently of the ranking cache.
       if(route==='/verify'){
         if(testing)return send(409,{reason:'busy'});
-        if(!v1&&!query)return send(409,{reason:'missing'});
+        if(!query)return send(409,{reason:'missing'});
         testing=true;
         try {
-          const zones=v1?await v1.test():(await query(catalogQuery))?.worldData?.zones;
+          const zones=(await query(catalogQuery))?.worldData?.zones;
           if(!Array.isArray(zones)||!zones.some(z=>z?.encounters?.some(e=>positive(e?.id))))
             return send(502,{reason:'catalog'});
           cache.set('catalog',{promise:Promise.resolve(zones),until:Date.now()+900000});
           return send(200,status());
         } catch(error){
-          return send(502,{reason:v1?error.reason||'service':'service'});
+          return send(502,{reason:'service'});
         } finally {testing=false}
       }
-      if(route==='/forget') {
-        if(testing) return send(409,{reason:'busy'});
-        if(v1) activate(null);
-        return send(200,status());
-      }
       if(route==='/catalog') {
-        if(!query&&!v1) return send(409,{reason:'missing'});
-        const current=v1;
+        if(!query) return send(409,{reason:'missing'});
         const zones=await cached('catalog',async()=>{
-          if(current) return current.test();
           const list=(await query(catalogQuery))?.worldData?.zones;
           if(!Array.isArray(list)) throw Error('No zones');
           return list;
         });
         return send(200,zones);
       }
-      if(route!=='/install-update' && route!=='/rank' && route!=='/test' && route!=='/parse' && route!=='/personal-best') return send(404,{});
+      if(route!=='/install-update' && route!=='/rank' && route!=='/parse' && route!=='/personal-best') return send(404,{});
       let raw='';
       req.setEncoding('utf8');
       for await(const part of req) {
@@ -336,24 +330,7 @@ function companion(query=null,request=fetch,pairCode='') {
           return send(200,{backup,installed:input.tag});
         }catch{return send(409,{reason:'update-failed'})}
       }
-      if(route==='/test') {
-        const key=input?.key??'';
-        if(typeof key!=='string'||(key!==''&&!/^[\x21-\x7e]{1,256}$/.test(key)))
-          return send(400,{reason:'format'});
-        if(testing) return send(409,{reason:'busy'});
-        const next=key?rest(key,request):v1;
-        if(!next) return send(400,{reason:'missing'});
-        testing=true;
-        try {
-          const zones=await next.test();
-          activate(next,zones);
-          return send(200,status());
-        } catch (error) {
-          if(next!==v1) next.close();
-          return send(502,{reason:error.reason||'service'});
-        } finally {testing=false}
-      }
-      if(!query&&!v1) return send(409,{reason:'missing'});
+      if(!query) return send(409,{reason:'missing'});
       const {name,world,job,boss,difficulty,zone}=input||{};
       const home=worlds.get(String(world).toLowerCase());
       if(!home) return send(200,{rank:null,unknownWorld:true});
@@ -361,18 +338,15 @@ function companion(query=null,request=fetch,pairCode='') {
         || !Object.hasOwn(jobs,job) || !positive(boss) || (zone!=null&&!positive(zone)) || (difficulty!=null&&!positive(difficulty)))
         return send(400,{});
       const vars={name,...home,spec:jobs[job],boss,difficulty:difficulty??null};
-      const current=v1;
-      if(zone && (current || route==='/rank')) vars.zone=zone;
+      if(zone && route==='/rank') vars.zone=zone;
       if(route==='/personal-best') {
         const {start,seconds,code,fight}=input;
         if(!positive(difficulty)||!positive(start)||start<1e12||start>Date.now()+15000||
            !positive(seconds)||((code!=null||fight!=null) &&
              (typeof code!=='string'||!/^[A-Za-z0-9]{8,32}$/.test(code)||!positive(fight)))) return send(400,{});
         // Share overlapping requests briefly, without the normal 15-minute rank cache.
-        const session=version;
-        const rows=await cached(JSON.stringify(['history',vars]),()=>current?
-          current.history(vars):historyV2(query,vars),3000);
-        if(session!==version) return send(409,{reason:'changed'});
+        const rows=await cached(JSON.stringify(['history',vars]),()=>historyV2(query,vars),3000);
+        if(input.discover===true) return send(200,findUpload(rows,{start,seconds}));
         return send(200,compareHistory(rows,{start,seconds,code,fight}));
       }
       if(route==='/parse') {
@@ -380,32 +354,31 @@ function companion(query=null,request=fetch,pairCode='') {
         if(typeof code!=='string'||!/^[A-Za-z0-9]{8,32}$/.test(code)||!positive(fight)||
            !positive(seconds)||typeof metric!=='string'||!Object.hasOwn(metrics,metric)) return send(400,{});
         const report={code,fight,seconds};
-        const value=await cached(JSON.stringify([vars,report,metric]),()=>current?
-          current.parse(vars,metrics[metric],report):parseV2(query,vars,metrics[metric],report));
-        if(current!==v1) return send(409,{reason:'changed'});
+        const value=await cached(JSON.stringify([vars,report,metric]),()=>parseV2(query,vars,metrics[metric],report));
         return send(200,{value});
       }
-      const profile=!current && zone && difficulty;
-      const key=profile?[name,home.slug,home.region,zone,difficulty,boss]:vars;
-      const result=await cached(JSON.stringify(key),()=>current?current.placement(vars):
+      const profile=zone && difficulty;
+      const key=profile?[name,home.slug,home.region,zone,difficulty,boss,vars.spec]:vars;
+      const result=await cached(JSON.stringify(key),()=>
         profile?profilePlace(query,vars):placement(query,vars));
       if(profile && require.main===module) console.log('All Stars · boss '+boss+' · '+(result.reason||'rank found'));
-      if(current!==v1) return send(409,{reason:'changed'});
       send(200,result??{rank:null});
     } catch {send(503,{error:'FF Logs unavailable'})}
   });
 }
 if(require.main===module) {
   const {FFLOGS_CLIENT_ID:id,FFLOGS_CLIENT_SECRET:secret}=process.env;
+  delete process.env.FFLOGS_CLIENT_ID;
+  delete process.env.FFLOGS_CLIENT_SECRET;
   const query=id&&secret?api(id,secret):null;
   const pairCode=require('node:crypto').randomBytes(12).toString('base64url');
-  companion(query,fetch,pairCode).on('error',err=>{
+  companion(query,pairCode).on('error',err=>{
     console.error(err.code==='EADDRINUSE'?'Port 17362 is in use. Close the previous helper and restart.':'Could not start the local helper.');
     process.exitCode=1;
   }).listen(17362,'127.0.0.1',()=>{
     console.log('Optional hosted meter pairing code (private until restart): '+pairCode);
     console.log('Open http://127.0.0.1:17362/Aetherglass.html in MiniParse. Keep this window open.');
-    console.log(query?'FFLogs V2 configured. Per-boss All Stars, all jobs and patches.':'Enter your personal V1 key in Meter settings and select Test Connection.');
+    console.log(query?'FFLogs V2 configured. Per-boss All Stars, current job across all patches.':'Meter only. Run Start-FFLogs-V2.cmd to enable FFLogs.');
   });
 }
 module.exports={profilePlace,placement,parseV2,api,companion,lookup,position,jobs};

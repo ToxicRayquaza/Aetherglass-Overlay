@@ -1,5 +1,24 @@
 # Changelog
 
+## 1.5 (v1.5.0)
+
+### Changes since 1.46.3
+
+- Show each player's public All Stars place for the detected boss, difficulty and current job. Use Best % for the color. Cache each job separately and show N/A when a placement is missing.
+- Automatically load rDPS, nDPS and aDPS from a uniquely matched public clear. Retry delayed uploads for about three minutes and keep results on the original pull. Manual report imports remain available.
+- Control automatic imports independently of rank badges and personal-best alerts in Settings → FFLogs. Standard ACT requires a public upload for these metrics.
+- Switch to FFLogs V2 exclusively. Remove the V1 key field, launcher and helper code. Add setup instructions to Settings → FFLogs.
+- Optionally encrypt the client ID and secret for the current Windows account with DPAPI. Run Forget-FFLogs-V2.cmd to remove them after closing the helper.
+- Update ACT auto-launch for the V2 launcher and check the standard Windows Node.js installation folder before PATH.
+
+### Upgrade
+
+- **Hosted meter** — Outside combat, choose Settings → Updates → Check now → Update now and reload Records. New users can paste https://toxicrayquaza.github.io/Aetherglass-Overlay/ into a Custom MiniParse overlay.
+- **FFLogs or local installation** — Close the old helper and extract Aetherglass-v1.5.0.zip into a fresh folder. Older local updaters cannot install this change. Use Node.js 22+ and Start-FFLogs-V2.cmd. Hosted users must pair again after reloading. Keep the same overlay origin to retain preferences.
+- **Auto-launch** — Replace AetherglassControls.cs and approve the new V2 launcher in ACT. This requires the cached localhost meter.
+
+[Setup and migration guide](https://github.com/ToxicRayquaza/Aetherglass-Overlay/blob/v1.5.0/README.md) · [All releases and changes](https://github.com/ToxicRayquaza/Aetherglass-Overlay/blob/v1.5.0/CHANGELOG.md)
+
 ## 1.46.3 Beta (v1.4.9-beta)
 
 - Detect matching encounters for FFLogs rank lookups on pull, including The Voidcast Dais (Extreme).
@@ -15,7 +34,7 @@
 
 - Let ACT handle dragging for both overlays to avoid the Chromium drag-region callback implicated in lock crashes on OverlayPlugin 0.19.114.
 - Restart ACT after updating both windows. Position them unlocked, then lock them before using sliders or the meter resize handle.
-- Tested with simulated lock events in Chromium. Native Windows confirmation is pending.
+- Tested with simulated lock events in Chromium. The lock fix was subsequently confirmed in ACT on Windows.
 
 ## 1.46 Beta (v1.4.6-beta)
 
@@ -35,14 +54,14 @@ Use Settings → Updates → Check now outside combat and reload Records after s
 
 ## 1.44 Beta (v1.4.4-beta)
 
-- Settings → FFLogs shows separate lights for the local helper and the last FFLogs API test. Test connection verifies the active V1 or V2 session without replacing credentials.
+- Settings → FFLogs shows separate lights for the local helper and the last FFLogs API test. Test connection verifies the active V2 session without replacing credentials.
 - After one successful localhost load, supported browsers can open the meter and record window from an offline copy. Keep the helper running until Offline copy ready appears.
-- Optional auto-launch requires the new AetherglassControls.cs from the ZIP. Load it after OverlayPlugin. In ACT's AetherglassControls tab, enable auto-launch and select Start-FFLogs.cmd. Reload the localhost meter. No credentials are saved.
+- Optional auto-launch requires the new AetherglassControls.cs from the ZIP. Load it after OverlayPlugin. In ACT's AetherglassControls tab, enable auto-launch and select the matching launcher. Reload the localhost meter.
 - Runtime updates from 1.42 or later include the lights, tests and offline support. Restart the helper and reload both overlays. Keep URLs unchanged. The native companion is installed separately.
 
 ## 1.43 Beta (v1.4.3-beta)
 
-- Open Settings → FFLogs for V1 and V2 setup, credential handling and encounter linking.
+- Open Settings → FFLogs for V2 setup, credential handling and encounter linking.
 - Pick colors inside the overlay with swatches, RGB sliders or hex codes. Apply saves the change and Cancel keeps your previous color.
 - From 1.42, install outside combat using the local helper or Update.cmd. Restart the helper and reload your overlays without changing URLs.
 
