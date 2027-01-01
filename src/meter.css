@@ -61,7 +61,6 @@ a,#empty svg,#return{color:var(--ice)}
 .panelHead{position:sticky;top:0;background:#1a202d;padding:.25em;gap:.5em;border-radius:6px;z-index:1}
 #settings label,.datum,.past{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #ffffff10;gap:.6em;padding:.57em .4em}
 #settings input[type=checkbox]{width:1.2em;height:1.2em}
-#settings input[type=range]{width:40%}
 select,input[type=number],#defaults{padding:.25em .6em;background:#273143;border:1px solid #ffffff20;border-radius:4px;width:6em}
 #defaults{width:auto;margin:.45em 0}
 small{display:block;color:var(--dim);padding:.6em .4em}
@@ -165,7 +164,15 @@ footer{flex-wrap:wrap}
 #settings input[type=checkbox]:checked{background:var(--ice)}
 #settings input[type=checkbox]:checked:before{left:auto;right:.16em;background:#121c2a}
 #settings output{margin-left:auto;color:var(--ice);text-align:right;white-space:nowrap;font-size:.9em}
-#settings input[type=range]{width:38%;min-width:50px;margin:0}
+#settings input[type=range]{flex:0 0 38%;width:38%;min-width:50px;margin:0}
+input[type=range]{touch-action:none;cursor:pointer}
+#settings label:has(input[type=range]){display:grid;grid-template-columns:minmax(0,1fr) 5.3em 38%;overflow-wrap:anywhere}
+#settings label:has(input[type=range]) input[type=range]{width:100%}
+#appearance,#combat{container-type:inline-size}
+@container(max-width:20em){
+  #settings label:has(input[type=range]){grid-template-columns:minmax(0,1fr) 5.3em;row-gap:.25em}
+  #settings input[type=range]{grid-column:1/-1}
+}
 #settings select:not(#ffBoss){width:9em;max-width:55%;font-size:.94em}
 #sample{padding:.6em .1em 0}
 #sample .row{background-color:rgba(var(--base),var(--opacity))}

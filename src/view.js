@@ -493,7 +493,7 @@ function applySettings(sync=false) {
   meter.classList.toggle('extended',Object.keys(stats).filter(enabled).length>3);
   for(const out of $('settings').querySelectorAll('output')) {
     const id=out.getAttribute('for');
-    out.textContent=id==='rows'&&!opts.rows?'All':opts[id]+out.dataset.unit;
+    showRangeValue(out,id,opts[id]);
   }
   if(sync) for(const key of Object.keys(defaults)) {
     const input=$(key);
@@ -540,9 +540,42 @@ for(const btn of $('metrics').children) btn.onclick=()=>{
   openPanel('');
   applySettings();
 };
+function showRangeValue(out,id,value){
+  out.textContent=id==='rows'&&!value?'All':value+out.dataset.unit;
+}
+// Leave native thumb tracking alone. Rescaling its parent mid-gesture
+// changes the mapping from pointer coordinates to values.
+let rangeDrag=null;
+$('settings').addEventListener('pointerdown',e=>{
+  if(e.button!==0 || !e.isPrimary || e.target.type!=='range')return;
+  rangeDrag={node:e.target,pointer:e.pointerId};
+});
+function finishRange(e){
+  if(!rangeDrag || (e.type!=='blur' && e.pointerId!==rangeDrag.pointer))return;
+  const {node}=rangeDrag;
+  rangeDrag=null;
+  if(e.type==='pointercancel'){
+    node.value=opts[node.id];
+    showRangeValue(node.previousElementSibling,node.id,node.valueAsNumber);
+    return;
+  }
+  if(node.valueAsNumber===opts[node.id])return;
+  const scroller=$('settings'),top=node.getBoundingClientRect().top;
+  setting(node.id,node.value);
+  applySettings();
+  // Keep the adjusted control in view after scale or wrapping changes.
+  scroller.scrollTop+=node.getBoundingClientRect().top-top;
+}
+window.addEventListener('pointerup',finishRange,true);
+window.addEventListener('pointercancel',finishRange,true);
+window.addEventListener('blur',finishRange);
 $('settings').oninput=e=>{
   const node=e.target;
   if(!Object.prototype.hasOwnProperty.call(defaults,node.id)) return;
+  if(rangeDrag?.node===node){
+    showRangeValue(node.previousElementSibling,node.id,node.valueAsNumber);
+    return;
+  }
   setting(node.id,node.type==='checkbox'?node.checked:node.value);
   if(node.id==='barColor') $('barMode').value=opts.barMode='solid';
   applySettings();
@@ -557,7 +590,10 @@ $('source').onclick=()=>{openPanel('settings');selectTab($('logsTab'))};
 window.addEventListener('resize',()=>render());
 $('goalRate').onchange=()=>applySettings(true);
 $('enrage').onchange=()=>applySettings(true);
-$('defaults').onclick=()=>{opts={...defaults};$('resetSound').click();applySettings(true)};
+$('defaults').onclick=()=>{opts={...defaults};
+  $('meter').style.removeProperty('--frameHeight');
+  try{localStorage.removeItem(storageKey+'-height')}catch{}
+  $('resetSound').click();applySettings(true)};
 $('return').onclick=()=>{pinned=null;openPanel('')};
 $('back').append(icon('back'));
 $('back').onclick=()=>openPanel('');
@@ -691,6 +727,7 @@ setupConnection();
     const below=bounds.bottom-r.bottom, above=r.top-bounds.top;
     Object.assign(menu.style,{width:width+'px',left:Math.max(bounds.left+5,r.right-width)+'px',
       maxHeight:Math.min(270,Math.max(above,below)-4)+'px'});
+    menu.dataset.scroll=String($('settings').scrollTop);
     let current;
     for(const option of input.options){
       if(option.hidden)continue;
@@ -698,7 +735,7 @@ setupConnection();
       b.disabled=option.disabled;
       if(option.selected){b.setAttribute('aria-pressed','true');current=b}
       b.onclick=()=>{
-        if(input.disabled||!input.contains(option)){close();return}
+        if(input.disabled||option.disabled||!input.contains(option)){close();return}
         const changed=!option.selected;
         option.selected=true;
         close();
@@ -740,7 +777,7 @@ setupConnection();
   },true);
   window.addEventListener('blur',close);
   window.addEventListener('resize',close);
-  $('settings').addEventListener('scroll',()=>{tip.hidden=true;if(owner&&!owner.getClientRects().length)close()});
+  $('settings').addEventListener('scroll',()=>{tip.hidden=true;if(owner&&(!owner.getClientRects().length||Number(menu.dataset.scroll)!==$('settings').scrollTop))close()});
   const hints={
     pass:'Pass clicks to the game. Hold Ctrl+Shift to interact.',
     lock:'Keep the meter in place and disable resizing.',
@@ -783,7 +820,8 @@ setupConnection();
     if(!valid)return;
     $('colorPreview').style.backgroundColor='#'+digits;
     sliders.forEach((slider,i)=>{
-      slider.value=parseInt(digits.slice(i*2,i*2+2),16);
+      const channel=parseInt(digits.slice(i*2,i*2+2),16);
+      if(slider.valueAsNumber!==channel)slider.value=channel;
       slider.nextElementSibling.textContent=slider.value;
     });
   }

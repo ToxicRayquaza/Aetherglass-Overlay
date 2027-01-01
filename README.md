@@ -1,4 +1,4 @@
-# Aetherglass · 1.45 Beta
+# Aetherglass · 1.46 Beta
 
 A customizable FFXIV damage and healing meter for Advanced Combat Tracker on Windows. [Try a simulated fight](https://toxicrayquaza.github.io/Aetherglass-Overlay/Demo.html) or [preview job borders](https://toxicrayquaza.github.io/Aetherglass-Overlay/Borders.html). Square Enix prohibits third-party tools. In-game use carries account risk.
 
@@ -20,7 +20,7 @@ If Pages is unavailable or blocked, extract the [release ZIP](https://github.com
 
 - Choose a metric, click a player for details or use the gear to customize the meter. Drag the bottom-right corner to resize. Double-click it to reset.
 - **Settings → Updates** checks hosted versions every six hours by default. Use **Details → Update now** outside combat, enable automatic switching or turn checks off and use **Check now**. Browse hosted versions to switch back when earlier versions exist. Reload Records afterward. Switching clears session history. Check for **Offline copy ready** before relying on cached startup.
-- **Moving from local to hosted** — update your local copy to 1.45 first. Keep the old URL while you use **Settings → Updates → Export settings**. Paste into the same tab at the hosted URL, import and reload. Keep this text private. Reselect custom audio and relink encounters. Keep the original installation as a backup.
+- **Moving from local to hosted** — update your local copy to 1.45 or newer first. Keep the old URL while you use **Settings → Updates → Export settings**. Paste into the same tab at the hosted URL, import and reload. Keep this text private. Reselect custom audio and relink encounters. Keep the original installation as a backup.
 - **Local updates** — with the helper use **Details → Install**. File users can run Update.cmd with Node.js 22+. Restart the helper and reload both overlays. For native controls install AetherglassControls.cs from the ZIP after OverlayPlugin. Hold Ctrl+Shift to interact during click-through.
 
 ## Optional FFLogs

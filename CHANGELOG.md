@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.46 Beta (v1.4.6-beta)
+
+- Drag sliders without moving the meter or track. Values update as you drag and layout changes apply on release.
+- Close dropdowns when scrolling Settings. Reset and full-height imports clear stale window heights.
+- Recover from stalled hosted checks, slow down failed automatic retries and clear automatic switching when checks are disabled.
+- Keep online navigation working if the offline cache cannot be read.
+
+Use Settings → Updates → Check now outside combat and reload Records after switching. Existing overlay URLs stay the same.
+
 ## 1.45 Beta (v1.4.5-beta)
 
 - Load the meter directly in ACT from GitHub Pages. Hosted versions support manual, prompted and automatic switching outside combat, version history and offline caching in compatible browsers.

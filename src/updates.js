@@ -1,6 +1,6 @@
 const {setupUpdates,syncUpdates,updateNotice}=(()=>{
 // Public metadata only. Never follow an API-provided URL or render release HTML.
-const installedTag='v1.4.5-beta';
+const installedTag='v1.4.6-beta';
 const releasesHome='https://github.com/ToxicRayquaza/Aetherglass-Overlay/releases';
 const releasesAPI='https://api.github.com/repos/ToxicRayquaza/Aetherglass-Overlay/releases?per_page=100';
 const updatePeriod=6*3600000;
@@ -28,20 +28,26 @@ let candidate='',updateMode='',checking=null,nextCheck=0,skipTag='',laterUntil=0
 function saveDismissal(){
   try{localStorage.setItem(storageKey+'-updates',JSON.stringify({skipTag,laterUntil}))}catch{}
 }
-let installing=false,done=false;
+let installing=false,done=false,retryAfter=0;
 const site='/Aetherglass-Overlay/';
 const webKey='ag-pages-version';
-async function catalogTags(){
-  const response=await fetch(site+'version.json',{cache:'no-store',redirect:'error',credentials:'omit'});
+async function catalogTags(signal){
+  const response=await fetch(site+'version.json',{signal,cache:'no-store',redirect:'error',credentials:'omit'});
   if(!response.ok)throw Error();
   return (await response.json()).filter(tag=>releaseNumber(tag));
 }
 async function stageVersion(tag){
+  const controller=new AbortController();
+  const timer=setTimeout(()=>controller.abort(),30000);
+  try{return await cacheVersion(tag,controller.signal)}
+  finally{clearTimeout(timer)}
+}
+async function cacheVersion(tag,signal){
   if(!releaseNumber(tag))throw Error();
   const cache='caches' in window?await caches.open('aetherglass-pages-1').catch(()=>null):null;
   const folder=site+'versions/'+tag+'/';
   for(const path of [site,site+'Records.html',folder+'Aetherglass.html',folder+'Records.html']){
-    const reply=await fetch(path,{redirect:'error',credentials:'omit',cache:'no-store'});
+    const reply=await fetch(path,{signal,redirect:'error',credentials:'omit',cache:'no-store'});
     if(!reply.ok||!reply.headers.get('content-type')?.includes('text/html'))throw Error();
     const html=await reply.clone().text();
     if(!html.includes('Aetherglass')|| (path.endsWith('/Aetherglass.html')&&!html.includes("const installedTag='"+tag+"'")))throw Error();
@@ -51,6 +57,7 @@ async function stageVersion(tag){
 }
 async function switchVersion(tag,auto=false){
   if(!pagesMode||installing||!$('celebration').hidden||data.current?.active||!releaseNumber(tag))return;
+  if(auto&&Date.now()<retryAfter)return;
   installing=true;
   $('installStatus').textContent='Preparing '+tag+'…';
   try{
@@ -61,7 +68,7 @@ async function switchVersion(tag,auto=false){
     localStorage.setItem(webKey,tag);
     if(!auto&&newerTag(installedTag,tag))localStorage.removeItem('ag-web-auto');
     location.replace(site+'versions/'+tag+'/Aetherglass.html'+location.search);
-  }catch{$('installStatus').textContent='Version unavailable. Current version retained.'}
+  }catch{if(auto)retryAfter=Date.now()+300000;$('installStatus').textContent='Version unavailable. Current version retained.'}
   finally{installing=false}
 }
 function setupWeb(){
@@ -127,7 +134,8 @@ function setupTransfer(){
         {name:x.name.slice(0,32),values:clean(x.values)}:null);
       opts=original;
       looks.forEach((x,i)=>{if(x)localStorage.setItem(slot(i),JSON.stringify(x))});
-      if(Number(item.height)>=300&&Number(item.height)<=5000)localStorage.setItem(storageKey+'-height',String(Number(item.height)));
+      if(item.height===null||item.height==='0'||item.height===0)localStorage.removeItem(storageKey+'-height');
+      else if(Number(item.height)>=300&&Number(item.height)<=5000)localStorage.setItem(storageKey+'-height',String(Number(item.height)));
       localStorage.setItem(storageKey,JSON.stringify(next));
       if(item.sound!=='custom'&&[...$('soundPreset').options].some(o=>o.value===item.sound))
         localStorage.setItem(storageKey+'-audio-preset',item.sound);
@@ -154,8 +162,8 @@ async function checkReleases(){
   try{
     const response=pagesMode?null:await fetch(releasesAPI,{credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',cache:'no-store',signal:controller.signal});
     if(!pagesMode&&!response.ok)throw Error();
-    const items=pagesMode?(await catalogTags()).map(tag_name=>({tag_name,draft:false,prerelease:tag_name.endsWith('-beta')})):await response.json();
-    if(controller.signal.aborted)return;
+    const items=pagesMode?(await catalogTags(controller.signal)).map(tag_name=>({tag_name,draft:false,prerelease:tag_name.endsWith('-beta')})):await response.json();
+    if(controller.signal.aborted)throw Error();
     candidate=releaseCandidate(items,opts.releaseTrack);
     $('releaseLink').href=releasesHome+(candidate?'/tag/'+candidate:'');
     $('newVersion').textContent='Update · '+candidate;
@@ -165,13 +173,17 @@ async function checkReleases(){
     if(checking===controller)$('checkResult').textContent='Check unavailable. Try again later or open GitHub.';
   }finally{
     clearTimeout(timer);
-    if(checking===controller){checking=null;$('checkNow').disabled=false}
+    if(checking===controller){checking=null;$('checkNow').disabled=false;updateNotice()}
   }
 }
 function syncUpdates(){
   const mode=opts.releaseTrack+opts.autoUpdates;
   if(updateMode===mode||done)return;
   updateMode=mode;
+  if(pagesMode&&!opts.autoUpdates){
+    $('webAuto').checked=false;
+    try{localStorage.removeItem('ag-web-auto')}catch{}
+  }
   checking?.abort();
   checking=null;
   candidate='';
@@ -188,7 +200,7 @@ function setupUpdates(){
     setupWeb();
     $('installed').nextElementSibling.textContent='Hosted versions come from GitHub Pages. Checks share normal browser headers with GitHub. Combat data and FFLogs credentials stay off GitHub.';
   }
-  $('installed').textContent='Aetherglass 1.45 Beta · '+installedTag;
+  $('installed').textContent='Aetherglass 1.46 Beta · '+installedTag;
   try{
     const state=JSON.parse(localStorage.getItem(storageKey+'-updates'));
     if(releaseNumber(state?.skipTag))skipTag=state.skipTag;

@@ -85,6 +85,45 @@ const {pathToFileURL}=require('node:url');
   await p.waitForTimeout(1100);
   assert.equal(await p.innerText('#recordValue'),'31,484');
   await p.waitForSelector('#recordWindow',{state:'hidden',timeout:2600});
+  await p.evaluate(()=>localStorage.removeItem(storageKey));
+  await p.reload();
+  await p.click('#prefs');
+  for(const tab of ['combatTab','styleTab']){
+    await p.click('#'+tab);
+    for(const input of await p.locator('#settings input[type=range]:visible').all()){
+      const id=await input.getAttribute('id');
+      await input.evaluate(n=>n.scrollIntoView({block:'center'}));
+      const rect=await input.boundingBox(), frame=await box();
+      const prev=await p.evaluate(id=>opts[id],id);
+      const y=rect.y+rect.height/2;
+      await p.mouse.move(rect.x+2,y);
+      await p.mouse.down();
+      for(const position of [.9,.15,.75,.3]){
+        await p.mouse.move(rect.x+rect.width*position,y,{steps:4});
+        await p.evaluate(()=>render());
+        assert.deepEqual(await input.boundingBox(),rect,id+' track moved');
+        assert.deepEqual(await box(),frame,id+' frame moved');
+        assert.equal(await p.evaluate(id=>opts[id],id),prev,id);
+        assert(await input.evaluate(n=>n.previousElementSibling.textContent.startsWith(n.value)));
+      }
+      await p.mouse.up();
+      const value=Number(await input.inputValue());
+      assert.equal(await p.evaluate(id=>JSON.parse(localStorage.getItem(storageKey))[id],id),value,id);
+    }
+  }
+  await p.press('#scale','End');
+  assert.equal(await p.evaluate(()=>opts.scale),145);
+  await p.click('#font');
+  await p.waitForSelector('.choices');
+  await p.evaluate(()=>$('settings').scrollTop=0);
+  await p.waitForSelector('.choices',{state:'hidden'});
+  await p.evaluate(()=>{
+    $('meter').style.setProperty('--frameHeight','345px');
+    localStorage.setItem(storageKey+'-height','345');
+    $('defaults').click();
+  });
+  assert.equal((await box()).height,initial.height);
+  assert.equal(await p.evaluate(()=>localStorage.getItem(storageKey+'-height')),null);
   assert.deepEqual(errors,[]);
   console.log('PASS 1.3 combat controls, persistence, indicators, visibility and timing');
  }finally{await browser.close()}
