@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Aetherglass · Job borders &amp; personal bests</title>
+<style>
+/*STYLE*/
+body{min-height:100vh;background:radial-gradient(ellipse at 50% 0,#243853,#0c1321 66%);padding:4vh 15px}
+main{max-width:780px;margin:auto}
+h1{color:var(--ice);font-size:12px;text-transform:uppercase;letter-spacing:.22em;text-align:center}
+h2{font-family:Georgia,serif;font-weight:500;margin:0;font-size:clamp(20px,4vw,26px);color:#fff2d7}
+.controls{display:flex;align-items:center;gap:10px;justify-content:space-between;margin:22px 0 12px;flex-wrap:wrap}
+.controls button, .controls select{width:auto;padding:6px 10px;border-radius:6px;background:#19263b;border:1px solid #ffffff47;font-size:14px}
+.controls button[aria-pressed=true]{border-color:var(--ice);color:var(--ice)}
+.controls button:hover,.controls select:hover{border-color:var(--ice)}
+#gallery{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+figure{margin:0;background:linear-gradient(#111a29,#0e1521);border:1px solid #b7ecff26;border-radius:9px;padding:14px 0 12px;text-align:center}
+#gallery figure .job{width:min(13vw,86px);height:min(13vw,86px);vertical-align:middle}
+figure .job:not([data-border]){padding:min(2.1vw,14px)}
+#gallery.small figure .job{width:34px;height:34px}
+#gallery.small .job:not([data-border]){padding:5px}
+@media(max-width:690px){#gallery{grid-template-columns:repeat(4,1fr)}}
+figcaption{margin-top:8px;font-size:13px;font-weight:600}
+#scene{isolation:isolate;position:relative;display:grid;place-items:center;border-radius:10px;overflow:hidden;height:238px;
+background:radial-gradient(ellipse at 65% 95%,#fff7d3 5%,#c8907a 30%,transparent 63%),linear-gradient(#223955,#748fac 55%,#ecada0)}
+#scene>svg{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
+#scene.day{background:linear-gradient(170deg,#82bcef,#fffff3)}
+#scene.day>svg{opacity:.45}
+#scene #recordWindow{position:static;width:100%;cursor:default;display:grid!important}
+#scene #dismissRecord{display:none}
+p{font-size:13px;color:#b2c2d9;text-align:center}
+@media(max-width:500px){#gallery{grid-template-columns:repeat(3,1fr)}#gallery figure .job{width:64px;height:64px}figure .job:not([data-border]){padding:10px}}
+</style>
+<main>
+<h1>Aetherglass &nbsp; / &nbsp; 1.4 Beta</h1>
+<div class="controls"><h2>Job icon borders</h2><button id="actual" aria-pressed="false">Meter size</button><label>Job &nbsp;<select id="job"></select></label></div>
+<div id="gallery"></div>
+<div class="controls"><h2>Personal best</h2>
+<select aria-label="Record style" id="look"><option value="commendation">Commendation</option><option value="classic">Classic</option><option value="clear">Classic · Transparent</option></select>
+<button id="day" aria-pressed="false">Daylight</button><button id="replay">Replay</button></div>
+<div id="scene">
+<svg viewBox="0 0 680 240" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+<circle cx="477" cy="131" r="43" fill="#fff3ce" opacity=".7"/>
+<path fill="#685e7f" opacity=".66" d="M0 62L37 100L56 92L65 99L111 49L136 88L145 84L172 121L181 116L262 171L312 147L326 156L383 112L427 143L451 129L490 158L588 72L613 103L680 48V240H0Z"/>
+<path fill="#414867" d="M0 69L49 119L79 115L140 161L174 150L280 203L335 184L363 189L407 163L471 187L536 143L552 147L582 125L638 108L680 61V240H0Z"/>
+<path fill="#202d49" d="M0 130L103 164L183 182L221 214L380 240H0ZM680 126L616 145L579 176L497 192L461 220L408 240H680Z"/>
+<path fill="#111c34" d="M0 165L48 187L85 189L164 230L200 240H0ZM680 155L633 168L604 198L534 219L490 240H680Z"/>
+</svg>
+<!--CARD-->
+</div>
+<p>Offline preview with a simulated record. Make your selections in the meter’s Settings.</p>
+</main>
+<script>
+/*SCRIPT*/
+const byId=id=>document.getElementById(id);
+const job=byId('job'),look=byId('look'),day=byId('day');
+for(const code of Object.keys(colors).sort())job.add(new Option(code,code));
+job.value='SAM';
+function refresh(){
+  const gallery=byId('gallery');
+  gallery.replaceChildren();
+  gallery.style.setProperty('--rgb',colors[job.value]);
+  for(const [key,label] of Object.entries(borders.names)){
+    const tile=document.createElement('figure'),caption=document.createElement('figcaption');
+    caption.textContent=label;
+    tile.append(borders.create(job.value,key),caption);
+    gallery.append(tile);
+  }
+  replay();
+}
+const display=recordDisplay(document);
+function replay(){
+  display.show({style:look.value,previous:29600,current:31484,label:'Demo · '+job.value+' · The Minstrel’s Echo',
+    clear:look.value==='clear',border:look.value!=='clear',motion:!matchMedia('(prefers-reduced-motion:reduce)').matches});
+}
+byId('actual').onclick=()=>byId('actual').setAttribute('aria-pressed',byId('gallery').classList.toggle('small'));
+job.onchange=refresh;
+look.onchange=byId('replay').onclick=replay;
+day.onclick=()=>day.setAttribute('aria-pressed',byId('scene').classList.toggle('day'));
+refresh();
+</script>
+</html>

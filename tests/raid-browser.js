@@ -1,0 +1,58 @@
+const {chromium}=require('playwright-core');
+const assert=require('node:assert/strict');
+const {pathToFileURL}=require('node:url');
+(async()=>{
+  const browser=await chromium.launch({executablePath:process.env.CHROME_PATH});
+  try{
+    const p=await browser.newPage({viewport:{width:480,height:760}});
+    p.setDefaultTimeout(4000);
+    const errors=[];
+    p.on('pageerror',e=>errors.push(e.message));
+    await p.goto(pathToFileURL(process.cwd()+'/Demo.html').href);
+    assert(await p.isHidden('#raidHud'));
+    await p.click('#prefs');
+    await p.click('#raidTab');
+    for(const box of await p.locator('#raid input[type=checkbox]').all()) await box.check();
+    await p.selectOption('#roleLens','Healer');
+    await p.fill('#goalRate','37000');
+    await p.click('#combatTab');
+    await p.fill('#enrage','300');
+    await p.click('#back');
+    await p.reload();
+    await p.click('#pause');
+    const hud=()=>p.innerText('#raidHud');
+    assert.equal(await p.locator('#raidHud span').count(),7);
+    assert.equal(await p.locator('#raidHud canvas').count(),1);
+    assert.equal(await p.locator('.mutedRole').count(),6);
+    assert.match(await hud(),/37.0K/);
+    assert.match(await hud(),/N\/A/);
+    await p.evaluate(()=>{
+      sample(boss,230,length,false);
+      sample(boss,1,length);
+      for(let t=75;t<=110;t++)sample(boss,t,length);
+    });
+    assert.doesNotMatch(await hud(),/N\/A/);
+    assert.match(await hud(),/00:10/);
+    if(process.env.RAID_PREVIEW)await p.screenshot({path:'Raid.png'});
+    await p.click('#recent');
+    assert.match(await p.innerText('#history'),/1 pulls?\s+·\s+03:50/);
+    assert.match(await p.innerText('#history'),/01:29.*Tavi Lune/);
+    await p.click('.past');
+    assert.match(await hud(),/N\/A/);
+    assert.doesNotMatch(await hud(),/2 min/);
+    await p.click('#return');
+    await p.evaluate(()=>{opts.private=true;applySettings(true)});
+    await p.click('#recent');
+    assert.doesNotMatch(await p.innerText('#history'),/Tavi/);
+    await p.click('#back');
+    await p.setViewportSize({width:320,height:480});
+    await p.selectOption('#demoRoster','24+');
+    assert.equal(await p.locator('#list .row').count(),26);
+    assert(await p.evaluate(()=>['raidHud','list','content'].every(id=>$(id).scrollWidth<=$(id).clientWidth+1 && $(id).scrollHeight<=$(id).clientHeight+1)));
+    await p.click('#prefs');
+    await p.click('#raidTab');
+    assert(await p.evaluate(()=>$('tabs').scrollWidth<=$('tabs').clientWidth+1));
+    assert.deepEqual(errors,[]);
+    console.log('PASS Raid tools, replay, privacy, persistence and 26 tiles');
+  }finally{await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1});

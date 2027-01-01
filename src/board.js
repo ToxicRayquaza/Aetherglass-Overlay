@@ -1,0 +1,340 @@
+// FFLogs is available only on the companion's loopback origin.
+const hosted=!DEMO && location.protocol==='http:' && location.hostname==='127.0.0.1';
+let roster=[],zone='';
+const placements=new Map(), pullLinks=new WeakMap(),links=new Map();
+try {
+  for(const [key,choice] of JSON.parse(localStorage.getItem('aetherglass-links')||'[]')) links.set(key,choice);
+} catch {}
+function encounterKey(fight) {
+  const title=fight.title.trim(), area=fight.zone||fight.context.zone;
+  // A generic ACT title can cover distinct bosses, even inside a single duty.
+  if(!title || /^(encounter|all)$/i.test(title) || title===area) return null;
+  return JSON.stringify([area,title]);
+}
+function linked(fight) {
+  const key=encounterKey(fight);
+  return key ? links.get(key) : pullLinks.get(fight.series);
+}
+function setLinkForPull(choice) {
+  const fight=pinned||data.current;
+  if(!fight) return;
+  const key=encounterKey(fight);
+  if(key) {
+    if(choice) links.set(key,choice);
+    else links.delete(key);
+    try {localStorage.setItem('aetherglass-links',JSON.stringify([...links]))} catch {}
+  } else {
+    if(choice) pullLinks.set(fight.series,choice);
+    else pullLinks.delete(fight.series);
+  }
+  pickerFor=null;
+  clearReport(fight);
+  if(fight===data.current || (key && data.current && key===encounterKey(data.current))) records.refresh();
+  render();
+}
+function actor(fight,p) {
+  if(classify(p,fight.context)!=='player') return null;
+  const raw=p.name==='YOU' ? fight.context.identity : p.name;
+  const parts=String(raw||'').trim().match(/^([^@()]+?)(?:\s*@\s*([A-Za-z]+)|\s*\(([A-Za-z]+)\))?$/);
+  if(!parts) return null;
+  const name=parts[1].trim(),suffix=parts[2]||parts[3];
+  if(!/^[\p{L}'-]{1,20} [\p{L}'-]{1,20}$/u.test(name) || !Object.hasOwnProperty.call(colors,p.job)) return null;
+  let world=p.world||suffix;
+  if(!world) {
+    const people=fight.context.roster.filter(m=>m?.name===name);
+    if(people.length===1) world=people[0].worldId;
+  }
+  return world ? {name,world,job:p.job} : null;
+}
+async function localRequest(route,body) {
+  const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),45000);
+  try {
+    const response=await fetch('/'+route,{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify(body),redirect:'error',signal:ctrl.signal});
+    const payload=await response.json();
+    if(!response.ok) throw Object.assign(Error('FFLogs unavailable'),{reason:payload.reason});
+    return payload;
+  } finally {clearTimeout(timer)}
+}
+let connection={mode:'none'},checking=false,syncId=0;
+function notice(message,tone='') {
+  $('ffResult').dataset.tone=tone;
+  $('ffResult').textContent=message;
+}
+function setConnection(status) {
+  if(status.version===connection.version && status.mode===connection.mode) return;
+  connection=status;
+  placements.clear();
+  reports=new WeakMap();
+  records.refresh();
+  catalog=pickerFor=null;
+  retryAfter=0;
+  loading=false;
+  const active=status.mode==='v1';
+  $('ffKey').placeholder=active?'••••••••••••':'Paste your personal key';
+  $('ffForget').hidden=!active;
+  notice(active?'V1 key active for this session.':'');
+  render();
+}
+async function refreshConnection() {
+  if(checking) return;
+  const id=++syncId;
+  try {
+    const state=await localRequest('connection',{});
+    if(id===syncId) setConnection(state);
+  } catch {
+    if(id!==syncId) return;
+    setConnection({mode:'none'});
+    notice('Cannot reach the helper. Run Start-FFLogs.cmd and reload.','error');
+  }
+}
+const failures={
+  denied:'FFLogs denied access. Check your personal V1 key.',
+  missing:'Enter your personal V1 key first.',
+  format:'Check the key for spaces or invalid characters.',
+  limited:'FFLogs rate limit reached. Try again in a minute.',
+  service:'FFLogs returned an unexpected response. Try again later.',
+  catalog:'FFLogs returned no usable encounters. Try again later.',
+  network:'Could not reach FFLogs. Check your connection and retry.',
+  busy:'Another test is in progress. Try again shortly.'
+};
+async function changeKey(forget=false) {
+  if(checking) return;
+  const input=$('ffKey');
+  const key=input.value.trim();
+  input.value='';
+  if(!forget && !key && connection.mode!=='v1') return notice(failures.missing,'error');
+  checking=true;
+  ++syncId;
+  input.disabled=$('ffTest').disabled=$('ffForget').disabled=true;
+  notice(forget?'Removing key…':'Testing FFLogs connection…');
+  try {
+    const state=await localRequest(forget?'forget':'test',forget?{}:{key});
+    setConnection(state);
+    notice(forget?'V1 key removed.':'Connected to FFLogs V1. Encounter list verified.','ok');
+  } catch(error) {
+    await localRequest('connection',{}).then(setConnection,()=>setConnection({mode:'none'}));
+    const msg=failures[error.reason]||'Helper unavailable. Check Start-FFLogs.cmd and reload.';
+    notice(msg+(key && !forget && connection.mode==='v1'?' Previous key retained.':''),'error');
+  } finally {
+    checking=false;
+    input.disabled=$('ffTest').disabled=$('ffForget').disabled=false;
+  }
+}
+function setupConnection() {
+  $('ffTest').onclick=()=>changeKey();
+  $('ffForget').onclick=()=>changeKey(true);
+  $('ffKey').onkeydown=e=>{if(e.key==='Enter') changeKey()};
+  $('ffKey').oninput=()=>notice('');
+  refreshConnection();
+  window.addEventListener('focus',refreshConnection);
+}
+function place(fight,p) {
+  if(!opts.showRank) return {};
+  if(DEMO) return demoPlace(fight,p);
+  if(!hosted || connection.mode==='none') return {};
+  const choice=linked(fight);
+  if(!choice) return {};
+  const player=actor(fight,p);
+  if(!player) return {missing:true};
+  const request={...player,boss:choice.boss,difficulty:choice.difficulty,zone:choice.zone};
+  const key=JSON.stringify(request);
+  const cached=placements.get(key);
+  if(cached && cached.expires>Date.now()) return cached;
+  const item={pending:true,expires:Date.now()+900000};
+  placements.set(key,item);
+  if(placements.size>512) placements.delete(placements.keys().next().value);
+  localRequest('rank',request).then(result=>{
+    item.rank=Number.isSafeInteger(result.rank)&&result.rank>0?result.rank:null;
+    item.percentile=item.rank?parsePercent(result.percentile):null;
+    item.missing=result.unknownWorld;
+  }).catch(()=>{
+    item.error=true;
+    item.expires=Date.now()+60000;
+  }).finally(()=>{
+    item.pending=false;
+    render();
+  });
+  return item;
+}
+function withPlaces(fight,metric) {
+  const ranked=displayedRanking(withRates(fight),metric,opts.hideNpcs);
+  for(const p of ranked.rows) {
+    p.board=place(fight,p);
+    p.rank=p.board.rank ?? null;
+  }
+  return ranked;
+}
+const rankText=p=>p.rank==null?'N/A':'#'+p.rank;
+function rankDescription(p) {
+  return rankText(p)+(p.rank && p.board.percentile!=null?' · '+p.board.percentile+'%':'');
+}
+function boardLabel(p) {
+  if(DEMO) return 'Simulated FFLogs rDPS · '+rankDescription(p);
+  if(!hosted) return 'FFLogs · Start the local helper';
+  if(connection.mode==='none') return 'FFLogs · Set up a key in Settings';
+  if(!linked(pinned||data.current)) return 'FFLogs · Link this fight in Settings';
+  if(p.board.missing) return 'FFLogs · Missing character, home world or job';
+  if(p.board.pending) return 'FFLogs · Checking public rank';
+  if(p.board.error) return 'FFLogs · Service unavailable';
+  return 'FFLogs · '+p.job+' rDPS · '+rankDescription(p);
+}
+let catalog=null,pickerFor=null,loading=false,retryAfter=0;
+async function loadCatalog() {
+  const session=connection;
+  loading=true;
+  try {
+    const zones=await localRequest('catalog',{});
+    if(session!==connection) return;
+    const choices=[];
+    for(const z of zones.filter(Boolean).sort((a,b)=>b.id-a.id)) {
+      const levels=z.difficulties?.filter(d=>d?.id>0)||[];
+      if(!levels.length) levels.push({id:null,name:'Highest'});
+      for(const e of z.encounters||[]) if(e?.id) for(const d of levels) {
+        choices.push({zone:z.id,boss:e.id,difficulty:d.id,label:z.name+' · '+e.name+' ('+d.name+')'});
+      }
+    }
+    if(!choices.length) throw Error('Empty catalog');
+    catalog=choices;
+  } catch {if(session===connection) retryAfter=Date.now()+30000}
+  finally {if(session===connection){loading=false;render()}}
+}
+function boardSettings(fight) {
+  $('ffBox').hidden=false;
+  $('ffAuth').hidden=!hosted;
+  $('ffState').hidden=false;
+  reportControls(fight);
+  $('ffControls').hidden=true;
+  const state=$('ffState');
+  if(DEMO) {state.textContent='Simulated FFLogs rDPS places for each job. N/A means no public rank.';return}
+  if(!hosted) {state.textContent='Run Start-FFLogs.cmd and open http://127.0.0.1:17362/Aetherglass.html to enter a V1 key.';return}
+  $('ffHint').textContent=connection.mode==='v2'
+    ?'V2 configured. A successful test switches to V1 for this session.'
+    :'A successful test keeps the key until you close the helper.';
+  if(connection.mode==='none') {state.textContent='';return}
+  if(!fight) {state.textContent='Start a pull to link an FFLogs encounter.';return}
+  if(!catalog) {
+    if(!loading && Date.now()>=retryAfter) loadCatalog();
+    state.textContent=loading?'Loading FFLogs encounters…':'FFLogs unavailable. Check the helper and credentials, then reopen Settings in 30 seconds.';
+    return;
+  }
+  $('ffControls').hidden=false;
+  const choice=linked(fight),key=encounterKey(fight);
+  state.textContent=choice?'FFLogs · rDPS · '+choice.label:'Choose the FFLogs fight and difficulty for this pull.';
+  $('ffFight').textContent=fight.title+' · '+(key?'Saved for this ACT title and zone':'This pull only');
+  const picker=$('ffBoss');
+  if(pickerFor!==(key||fight.series)) {
+    pickerFor=key||fight.series;
+    const search=$('ffSearch');
+    search.value='';
+    function populate() {
+      const terms=search.value.trim().toLowerCase().split(/\s+/);
+      picker.replaceChildren(new Option('Select encounter…',''));
+      catalog.forEach((c,i)=>{
+        if(terms.every(term=>c.label.toLowerCase().includes(term))) picker.add(new Option(c.label,String(i)));
+      });
+      if(!search.value && choice) {
+        const index=catalog.findIndex(c=>(!choice.zone||c.zone===choice.zone) && c.boss===choice.boss && c.difficulty===choice.difficulty);
+        if(index>=0) picker.value=String(index);
+      }
+      if(picker.length===2) picker.selectedIndex=1;
+      if(picker.length===1) picker.options[0].text='No matching encounter';
+      $('ffLink').disabled=!picker.value;
+    }
+    populate();
+    search.oninput=populate;
+    picker.onchange=()=>{$('ffLink').disabled=!picker.value};
+    $('ffLink').onclick=()=>{if(picker.value) setLinkForPull(catalog[Number(picker.value)])};
+    $('ffClear').onclick=()=>setLinkForPull(null);
+  }
+  $('ffLink').disabled=!picker.value;
+  $('ffClear').disabled=!choice;
+}
+
+let reports=new WeakMap(),inputFight=null;
+function reportFor(fight) {
+  const report=reports.get(fight);
+  return report && report.choice===linked(fight)?report:null;
+}
+function withRates(fight) {
+  const report=reportFor(fight);
+  if(!report?.count || report.busy) return fight;
+  return {...fight,rows:fight.rows.map(p=>({...p,...report.values.get(p.key)}))};
+}
+function clearReport(fight) {
+  reports.delete(fight);
+  $('reportUrl').value='';
+}
+function reportControls(fight) {
+  const available=hosted && connection.mode!=='none' && !!fight && !!linked(fight);
+  $('importBox').hidden=!available;
+  if(!available) return;
+  if(inputFight!==fight.series) {
+    inputFight=fight.series;
+    $('reportUrl').value='';
+  }
+  const report=reportFor(fight);
+  $('reportUrl').disabled=$('loadRates').disabled=!!fight.active||!!report?.busy;
+  $('clearRates').disabled=!report;
+  $('importStatus').textContent=fight.active?'Wait for the pull to end or open a replay.':
+    report?.message||'Choose the exact fight for this pull. Results stay in this session.';
+  $('clearRates').onclick=()=>{clearReport(fight);if(fight===data.current) records.refresh();render()};
+  $('loadRates').onclick=()=>loadRates(fight);
+}
+function fightRef(text) {
+  try {
+    const url=new URL(text.trim());
+    if(url.protocol!=='https:'||!/(^|\.)fflogs\.com$/i.test(url.hostname)) return null;
+    const code=url.pathname.match(/^\/reports\/([a-zA-Z0-9]{8,32})\/?$/)?.[1];
+    const fight=Number(url.searchParams.get('fight')||new URLSearchParams(url.hash.slice(1)).get('fight'));
+    if(code && Number.isSafeInteger(fight) && fight>0) return {code,fight};
+  } catch {}
+  return null;
+}
+async function loadRates(fight) {
+  const ref=fightRef($('reportUrl').value);
+  const choice=linked(fight);
+  if(fight.active||!choice||!hosted||reportFor(fight)?.busy) return;
+  if(!ref) {
+    $('reportUrl').setCustomValidity('Use an FFLogs report URL with a numeric fight ID.');
+    $('reportUrl').reportValidity();
+    $('reportUrl').oninput=()=>$('reportUrl').setCustomValidity('');
+    return;
+  }
+  const report={choice,...ref,values:new Map(),message:'Loading public parses…',busy:true,count:0};
+  reports.set(fight,report);
+  if(fight===data.current) records.refresh();
+  render();
+  const work=[];
+  for(const p of fight.rows) {
+    const player=actor(fight,p);
+    if(!player) continue;
+    const values={};
+    report.values.set(p.key,values);
+    for(const metric of adjusted) work.push(async()=>{
+      const response=await localRequest('parse',{...player,...ref,seconds:Math.round(fight.duration),
+        boss:choice.boss,difficulty:choice.difficulty,zone:choice.zone,metric});
+      if(Number.isFinite(response.value)&&response.value>=0) {
+        values[metric]=response.value;
+        report.count++;
+      }
+    });
+  }
+  let errors=0;
+  async function worker() {
+    while(work.length && reportFor(fight)===report) {
+      const next=work.shift();
+      try {await next()} catch {errors++}
+    }
+  }
+  await Promise.all([worker(),worker(),worker()]);
+  if(reportFor(fight)!==report) return;
+  report.busy=false;
+  if(fight===data.current) records.refresh();
+  report.message=report.count?'Fight '+ref.fight+' · '+report.count+' values loaded for '+
+    [...report.values.values()].filter(v=>Object.keys(v).length).length+' players.':
+    errors?'Could not load parses. Check the helper and FFLogs connection.':
+    'No match. Check the report, job, home world, difficulty and fight length.';
+  if(report.count && !adjusted.some(enabled)) report.message+=' Enable adjusted metrics on the Combat tab.';
+  render();
+}

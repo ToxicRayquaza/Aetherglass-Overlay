@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Aetherglass · FFXIV combat meter</title>
+<style>/*STYLE*/</style>
+</head>
+<body>
+<main id="meter" aria-label="Aetherglass combat meter">
+  <header id="heading">
+    <span class="flourish"></span><h1 id="title">Aetherglass</h1><time id="timer">00:00</time><span class="flourish"></span>
+  </header>
+  <div id="hp" hidden><i></i><b></b><span></span></div>
+  <div id="summary"></div>
+  <div id="raidHud" hidden></div>
+  <section id="content">
+    <button id="source" hidden></button>
+    <div id="list" aria-label="Rankings"></div>
+    <div id="empty">
+      <svg viewBox="0 0 44 44" width="42" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M22 2l9 18-9 21-9-21zM22 2v39M13 20h18M10 10l-6 10 11 14M34 10l6 10-11 14"/></svg>
+      <strong id="wait">Waiting for ACT</strong>
+      <span id="help">Open this file in a MiniParse overlay.</span>
+      <a href="Demo.html" id="demoLink">Try the demo</a>
+    </div>
+    <section id="panel" hidden>
+      <div class="panelHead"><button id="back" aria-label="Back to rankings" title="Back (Esc)"></button><strong id="panelTitle"></strong></div>
+      <div id="detail" hidden></div><div id="history" hidden></div>
+      <div id="settings" hidden>
+        <div id="tabs" role="tablist" aria-label="Settings categories">
+          <button id="combatTab" role="tab" aria-controls="combat" aria-selected="true">Combat</button>
+          <button id="styleTab" role="tab" aria-controls="appearance" aria-selected="false" tabindex="-1">Appearance</button>
+          <button id="logsTab" role="tab" aria-controls="logs" aria-selected="false" tabindex="-1">FFLogs</button>
+          <button id="raidTab" role="tab" aria-controls="raid" aria-selected="false" tabindex="-1">Raid</button>
+          <button id="updateTab" role="tab" aria-controls="updates" aria-selected="false" tabindex="-1">Updates</button>
+        </div>
+        <section id="updates" role="tabpanel" aria-labelledby="updateTab" hidden>
+          <h2 id="installed"></h2>
+          <small>Checks contact GitHub directly. GitHub receives your IP and ordinary browser headers. No character names, combat data or FFLogs keys are sent to GitHub.</small>
+          <label>Check every six hours<input type="checkbox" id="autoUpdates"></label>
+          <label>Release channel<select id="releaseTrack"><option value="beta">Beta + stable</option><option value="stable">Stable only</option></select></label>
+          <button class="copy" id="checkNow">Check now</button>
+          <small role="status" id="checkResult"></small>
+          <button class="copy" id="restoreNotice">Restore skipped notifications</button>
+          <a class="copy" id="releaseLink" rel="noopener noreferrer" target="_blank">View GitHub releases ↗</a>
+          <button class="copy" id="copyRelease">Copy release link</button>
+          <small>Download and verify the ZIP before replacing files. Installation is manual. Reload both overlays.</small>
+        </section>
+        <section id="raid" role="tabpanel" aria-labelledby="raidTab" hidden>
+          <h2>My performance</h2>
+          <label><span>Pin my score<small>Keep the selected metric visible above the roster.</small></span><input id="myStat" type="checkbox"></label>
+          <label><span>DPS trend<small>Graph your last 90 raw DPS samples.</small></span><input id="myTrend" type="checkbox"></label>
+          <label><span>DPS goal<small>Track your raw DPS against the target below.</small></span><input id="myGoal" type="checkbox"></label>
+          <label>Target DPS<input id="goalRate" type="number" min="1" max="9999999"></label>
+          <label><span>Previous pull<small>Compare raw DPS with your last matching pull on this job.</small></span><input id="myDelta" type="checkbox"></label>
+          <label><span>Gap to leader<small>Show how far you are behind the highest displayed score.</small></span><input id="leaderGap" type="checkbox"></label>
+          <h2>Party tools</h2>
+          <label><span>Burst clock<small>Count to each two-minute mark from pull start. Timing only.</small></span><input id="burstClock" type="checkbox"></label>
+          <label><span>Enrage pace<small>Estimate DPS needed on the selected enemy. Set enrage seconds under Combat.</small></span><input id="paceCheck" type="checkbox"></label>
+          <label><span>Spotlight a role<small>Dim other rows and keep the full rankings.</small></span><select id="roleLens"><option value="all">Off</option><option>Tank</option><option>Healer</option><option>DPS</option></select></label>
+          <h2>Recent pulls</h2>
+          <label><span>Death timeline<small>Show when ACT first reported each death in the displayed pull.</small></span><input id="deathLog" type="checkbox"></label>
+          <label><span>Session summary<small>Review attempts, time in combat and best personal DPS for this fight.</small></span><input id="sessionStats" type="checkbox"></label>
+        </section>
+        <section id="combat" role="tabpanel" aria-labelledby="combatTab">
+          <h2>Damage metrics</h2>
+          <label><span>DPS<small>Raw encounter damage per second</small></span><input id="showDps" type="checkbox"></label>
+          <label><span>rDPS<small>Removes buffs received and credits buffs given</small></span><input id="showRdps" type="checkbox"></label>
+          <label><span>nDPS<small>Removes damage gained from other players’ buffs</small></span><input id="showNdps" type="checkbox"></label>
+          <label><span>aDPS<small>Removes specific single-target buffs</small></span><input id="showAdps" type="checkbox"></label>
+          <label><span>Compare on each row<small>Show the other enabled damage metrics together</small></span><input id="compare" type="checkbox"></label>
+          <small id="sourceHelp"></small>
+          <h2>Alliance raids</h2>
+          <small>At 11 players, bars switch to a grid. NPCs and chocobos never count toward the switch.</small>
+          <label><span>Hide NPCs and chocobos<small>Also hides separate pets and unidentified rows. Applies to bars, grid and group totals.</small></span><input id="hideNpcs" type="checkbox"></label>
+          <h2>Personal best</h2>
+          <label><span>Celebrate new rDPS records<small id="recordHelp">Compare your finished pull with your public FFLogs best for this job and difficulty.</small></span><input id="celebrate" type="checkbox"></label>
+          <label><span>Celebration sound</span>
+            <select id="soundPreset">
+              <option value="pop">Party popper</option>
+              <option value="brass">Victory brass</option>
+              <option value="bells">Crystal bells</option>
+              <option value="arcade">Level up</option>
+              <option value="nova">Supernova</option>
+              <option value="yule">Yule fanfare</option>
+              <option value="sleigh">Sleigh Parade</option>
+              <option value="noel">Midnight Noel</option>
+              <option value="globeFast">Snow Globe (Fast)</option>
+              <option value="globe">Snow Globe (Medium)</option>
+              <option value="globeSlow">Snow Globe (Slow)</option>
+              <option value="summit">Summit Victory</option>
+              <option value="custom" disabled>Custom file</option>
+            </select>
+          </label>
+          <div class="soundLine">
+            <input type="file" id="soundFile" accept="audio/*,.wav,.ogg,.mp3,.flac,.m4a,.opus" hidden>
+            <button id="pickSound">Choose file…</button>
+            <span id="soundName" class="cut">Party popper</span>
+            <button id="resetSound" disabled>Reset</button>
+          </div>
+          <small id="soundNote" role="status">Choose a preset or load a short audio file. Reset clears the file.</small>
+          <label><span>Sound volume</span><output for="popVolume" data-unit="%"></output><input id="popVolume" type="range" min="0" max="100" step="1"></label>
+          <label><span>Record style</span><select id="recordStyle"><option value="classic">Classic</option><option value="commendation">Commendation</option></select></label>
+          <div id="classicOptions">
+            <label>Show record border<input id="recordBorder" type="checkbox"></label>
+            <label>Transparent background<input id="recordClear" type="checkbox"></label>
+          </div>
+          <small>Commendation uses gold text on a transparent, borderless background.</small>
+          <label>Popup time <output for="cardMs" data-unit=" ms"></output><input id="cardMs" type="range" min="3000" max="15000" step="100"></label>
+          <label>Count-up <output for="countMs" data-unit=" ms"></output><input id="countMs" type="range" min="250" max="2500" step="50"></label>
+          <label>Confetti time <output for="sprayMs" data-unit=" ms"></output><input id="sprayMs" type="range" min="500" max="6000" step="100"></label>
+          <button id="tryRecord" class="copy">Preview celebration</button>
+          <button id="openWindow" class="copy">Open record window</button>
+          <small id="windowHelp"></small>
+          <small id="recordState" role="status"></small>
+          <h2>Quality of life</h2>
+          <label>Custom title<input id="customTitle" maxlength="32" type="text" placeholder="Encounter name"></label>
+          <label>Rank movement<input id="movement" type="checkbox"></label>
+          <label>Mark downed players<input id="downed" type="checkbox"></label>
+          <label>Flash my new max hit<input id="peakFlash" type="checkbox"></label>
+          <small>Live indicators use the current pull. Downed status requires explicit death or HP data.</small>
+          <label>Performance mode<input id="economy" type="checkbox"></label>
+          <small>Freeze animated artwork and reduce confetti while keeping the meter live.</small>
+          <h2>Visibility</h2>
+          <label>Auto-hide out of combat<input id="autoFade" type="checkbox"></label>
+          <label>Idle delay <output for="idleTime" data-unit=" s"></output><input id="idleTime" type="range" min="1" max="120"></label>
+          <label>Opacity on hover <output for="hoverAlpha" data-unit="%"></output><input id="hoverAlpha" type="range" min="15" max="100"></label>
+          <label>Hide header<input id="hideHead" type="checkbox"></label>
+          <label>Hide timer<input id="hideClock" type="checkbox"></label>
+          <label>Hide metric buttons<input id="hideMetrics" type="checkbox"></label>
+          <label>Hide footer until hover<input id="hideFoot" type="checkbox"></label>
+          <small>Hover over the meter to reveal hidden controls or wake it from idle.</small>
+          <h2>Combat display</h2>
+          <label><span>Show FFLogs rank<small>Public rDPS place, colored by parse percentile</small></span><input id="showRank" type="checkbox"></label>
+          <label><span>Show target health</span><input id="target" type="checkbox"></label>
+          <label><span>Show group summary</span><input id="summaryOn" type="checkbox"></label>
+          <label><span>Show job icons</span><input id="icons" type="checkbox"></label>
+          <label><span>Highlight my row</span><input id="highlight" type="checkbox"></label>
+          <label><span>Hide other names</span><input id="private" type="checkbox"></label>
+          <label>Number format<select id="numbers"><option value="short">Short · 36.5K</option><option value="full">Full · 36,490</option><option value="precise">Precise · 36.49K</option><option value="whole">Rounded · 36K</option></select></label>
+          <label>Enrage after (seconds)<input id="enrage" type="number" min="0" max="7200" placeholder="Off"></label>
+          <small>Use 0 to disable the countdown. Kill time uses raw encounter DPS against the selected target.</small>
+        </section>
+        <section id="appearance" role="tabpanel" aria-labelledby="styleTab" hidden>
+          <div id="sample" aria-label="Sample row"></div>
+          <details id="studio">
+            <summary>Style studio <small>Looks, identity &amp; effects</small></summary>
+            <div id="starterLooks" class="lookActions"><button>Moonlit</button><button>Regalia</button><button>Hanami</button></div>
+            <small>Apply a starter look or save your current style below.</small>
+            <div class="wardrobe">
+              <label>Saved looks<select id="lookSlot" aria-label="Look slot"></select></label>
+              <label>Look name<input type="text" id="lookTitle" maxlength="24" placeholder="Raid night"></label>
+              <div class="lookActions"><button id="saveLook">Save</button><button id="loadLook">Load</button><button id="clearLook">Delete</button></div>
+              <small id="lookNote" role="status">Saves appearance only, locally on this device.</small>
+            </div>
+            <h2>Identity</h2>
+            <label><span>My display name<small>Meter only. Clear to use your character name.</small></span><input type="text" maxlength="24" id="aliasText" placeholder="Character"></label>
+            <label>My badge<select id="myMark"><option value="ME">ME</option><option value="star">✦ Star</option><option value="moon">☾ Moon</option><option value="heart">♥ Heart</option><option value="crown">♛ Crown</option><option value="none">Off</option></select></label>
+            <label>Other players<select id="nameStyle"><option value="full">Full names</option><option value="first">First name</option><option value="brief">First L.</option><option value="initials">F. L.</option><option value="job">Job only</option></select></label>
+            <h2>Job palette</h2>
+            <label><span>Use custom job colors<small>Emblems and job labels. Choose By job for matching bars.</small></span><input id="customJobs" type="checkbox"></label>
+            <div id="jobMixer"><select aria-label="Job to preview" id="mixJob"></select><input id="mixTint" type="color" aria-label="Job color"><button id="resetTint">Restore job</button></div>
+            <h2>Bar design</h2>
+            <label>Texture<select id="barSurface"><option value="plain">Original</option><option value="silk">Silk</option><option value="slash">Diagonal</option><option value="prism">Prism</option><option value="segments">Segments</option></select></label>
+            <label>Fill from<select id="barOrigin"><option value="left">Left</option><option value="right">Right</option><option value="middle">Center</option></select></label>
+            <small>Animated personal artwork takes priority over texture. Fill direction applies to all bars.</small>
+            <h2>Window</h2>
+            <label>Backdrop<select id="panelArt"><option value="plain">Original</option><option value="stars">Star map</option><option value="aurora">Aurora</option><option value="weave">Brocade</option></select></label>
+            <label>Header trim<select id="titleTrim"><option value="classic">Classic</option><option value="royal">Gilded</option><option value="astral">Astral</option><option value="minimal">Minimal</option></select></label>
+            <h2>Personal best</h2>
+            <label>Confetti<select id="partyPalette"><option value="original">Original</option><option value="winter">Frost</option><option value="bloom">Blossom</option><option value="sun">Sunrise</option><option value="night">Nebula</option><option value="match">Use accent</option></select></label>
+            <div id="swatches" aria-hidden="true"></div>
+            <small>Try Preview celebration under Combat to see it in motion.</small>
+          </details>
+          <h2 id="themeHeading">My bar theme</h2>
+          <div id="personalTheme" role="group" aria-labelledby="themeHeading"></div>
+          <small>Applies to your bar and alliance tile. Standard follows the bar colors below.</small>
+          <div id="iconBorder" role="group" aria-labelledby="borderHeading">
+            <h2 id="borderHeading">Job icon border</h2>
+            <div id="borderGallery"></div>
+          </div>
+          <small id="iconsHint" hidden>Enable Show job icons in Combat to see borders on the meter.</small>
+          <label><span>Apply border to</span><select id="borderScope"><option value="self">My character</option><option value="all">All players</option></select></label>
+          <label><span>Animate changes<small>Turn off for still artwork and instant bar updates.</small></span><input id="motion" type="checkbox"></label>
+          <h2>Layout</h2>
+          <label><span>Scale</span><output for="scale" data-unit="%"></output><input id="scale" type="range" min="75" max="145" step="5"></label>
+          <label><span>Width limit</span><output for="width" data-unit=" px"></output><input id="width" type="range" min="300" max="900" step="10"></label>
+          <label><span>Row padding</span><output for="rowPad" data-unit=" px"></output><input id="rowPad" type="range" min="0" max="12" step="1"></label>
+          <label><span>Bar spacing</span><output for="gap" data-unit=" px"></output><input id="gap" type="range" min="0" max="12" step="1"></label>
+          <label><span>Visible bar rows</span><output for="rows" data-unit=""></output><input id="rows" type="range" min="0" max="24" step="1"></label>
+          <label>Text size<select id="size"><option value="13">Small</option><option value="15">Normal</option><option value="17">Large</option><option value="19">Extra large</option></select></label>
+          <label>Typeface<select id="font"><option value="system">System</option><option value="sans">Sans serif</option><option value="mono">Monospace</option></select></label>
+          <label><span>Compact rows</span><input id="compact" type="checkbox"></label>
+          <h2>Color &amp; transparency</h2>
+          <div id="palettes" aria-label="Color presets"><button data-palette="glacier">Glacier</button><button data-palette="rose">Rose</button><button data-palette="amber">Amber</button></div>
+          <label>Bar colors<select id="barMode"><option value="job">By job</option><option value="role">By role</option><option value="solid">Single color</option></select></label>
+          <div id="colors"><label>Bar<input type="color" id="barColor"></label><label>Accent<input type="color" id="accent"></label><label>Panel<input type="color" id="baseColor"></label><label>Text<input type="color" id="ink"></label></div>
+          <label><span>Background</span><output for="opacity" data-unit="%"></output><input id="opacity" type="range" min="0" max="100" step="5"></label>
+          <label><span>Bars</span><output for="barOpacity" data-unit="%"></output><input id="barOpacity" type="range" min="0" max="100" step="5"></label>
+          <label><span>Corners</span><output for="rounding" data-unit=" px"></output><input id="rounding" type="range" min="0" max="18" step="1"></label>
+          <label><span>Panel outline</span><input id="border" type="checkbox"></label>
+        </section>
+        <section id="logs" role="tabpanel" aria-labelledby="logsTab" hidden>
+          <h2>FFLogs connection</h2>
+        <div id="ffBox">
+          <div id="ffAuth" hidden>
+            <label for="ffKey">FFLogs API key <span>V1 · REST API</span></label>
+            <input id="ffKey" type="password" placeholder="Paste your personal key" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="ffHint">
+            <small id="ffHint">A successful test keeps the key until you close the helper.</small>
+            <button id="ffTest">Test Connection</button>
+            <button id="ffForget" hidden>Forget key</button>
+            <small id="ffResult" role="status" aria-live="polite"></small>
+          </div>
+          <small id="ffState"></small>
+          <div id="ffControls" hidden>
+            <small id="ffFight"></small>
+            <input type="search" id="ffSearch" placeholder="Filter by duty, boss or difficulty" aria-label="Find an FFLogs encounter">
+            <select id="ffBoss" aria-label="FFLogs encounter and difficulty"></select>
+            <small>Linking sends names, home worlds, jobs and encounter IDs to FFLogs through your local helper, even with names hidden.</small>
+            <button id="ffLink">Link encounter</button>
+            <button id="ffClear">Unlink</button>
+          </div>
+        </div>
+
+          <div id="importBox" hidden>
+            <h2>Completed pull</h2>
+            <small>Paste a public FFLogs fight URL with a numbered fight. Import checks each identified player on the linked encounter, including hidden display names.</small>
+            <input type="text" id="reportUrl" placeholder="https://www.fflogs.com/reports/…?fight=3" aria-label="Public FFLogs fight URL" autocomplete="off">
+            <button id="loadRates">Load fight metrics</button>
+            <button id="clearRates">Clear</button>
+            <small id="importStatus" role="status"></small>
+          </div>
+        </section>
+        <button id="defaults">Restore defaults</button>
+      </div>
+    </section>
+  </section>
+  <button id="return" hidden>Return to current pull</button>
+  <div id="updateNotice" role="status" hidden>
+    <strong id="newVersion"></strong>
+    <button id="showUpdate">Details</button><button id="laterUpdate">Later</button><button id="skipUpdate">Skip</button>
+  </div>
+  <div id="windowNote" role="status" hidden></div>
+  <footer>
+    <span id="status"></span>
+    <select id="demoRoster" aria-label="Demo roster" title="Choose a demo roster" hidden>
+      <option value="8">8 players</option>
+      <option value="10+">10 + NPCs</option>
+      <option value="11+">11 + NPCs</option>
+      <option value="24">24 players</option>
+      <option value="24+">24 + NPCs</option>
+    </select>
+    <button id="finishDemo" hidden>Finish pull</button>
+    <div id="metrics" aria-label="Ranking metric"><button data-metric="dps">DPS</button><button data-metric="rdps">rDPS</button><button data-metric="ndps">nDPS</button><button data-metric="adps">aDPS</button><button data-metric="hps">HPS</button><button data-metric="taken">Taken</button></div>
+    <div class="tools">
+      <button id="pass" aria-label="Click-through" aria-pressed="false"></button>
+      <button id="lock" aria-label="Lock position" aria-pressed="false"></button>
+      <button id="pause" hidden></button>
+      <button id="recent" title="Pull history" aria-label="Pull history"></button>
+      <button id="prefs" title="Settings" aria-label="Settings"></button>
+      <button id="fold" title="Collapse" aria-label="Collapse"></button>
+    </div>
+  </footer>
+  <div id="celebration" hidden>
+    <canvas id="confetti" aria-hidden="true"></canvas>
+  </div>
+</main>
+<aside id="recordWindow" hidden>
+    <div id="recordCard">
+      <button id="dismissRecord" aria-label="Dismiss record">×</button>
+      <svg viewBox="0 0 172 38" fill="none" aria-hidden="true">
+        <path stroke="currentColor" d="M0 22H56M116 22H172M63 22l-4-4-4 4 4 4zM117 22l-4-4-4 4 4 4z"/>
+        <path fill="currentColor" d="M70 10l10 8 6-14 6 14 10-8-5 17H75zM75 30h22v3H75z"/>
+        <path fill="#fff5dc" d="M86 0l2 3-2 3-2-3zM69 6l2 3-2 3-2-3zM103 6l2 3-2 3-2-3z"/>
+      </svg>
+      <div class="commendMark" aria-hidden="true">
+        <svg viewBox="0 0 32 32" fill="currentColor">
+          <circle cx="16" cy="16" r="15" fill="#131621" fill-opacity=".9"/>
+          <path d="M6 8l7 3 3 7 3-7 7-3-2 6-4 3 1 5-5 4-5-4 1-5-4-3Z"/>
+          <path d="M16 5l2.4 4L16 13l-2.4-4Z" fill="#fff5ce"/>
+        </svg>
+      </div>
+      <div id="recordTitle">New personal best!</div>
+      <div id="recordFight" class="cut"></div>
+      <div id="recordScore"><b id="recordValue"></b> rDPS</div>
+      <div id="recordResult" role="status" aria-atomic="true"><span id="recordOld"></span><strong id="recordGain"></strong></div>
+    </div>
+</aside>
+<script>
+'use strict';
+const DEMO = /*DEMO*/;
+/*SCRIPT*/
+</script>
+</body></html>
