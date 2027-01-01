@@ -68,7 +68,6 @@ a,#empty svg,#return{color:var(--ice)}
 .panelHead{position:sticky;top:0;background:#1a202d;padding:.25em;gap:.5em;border-radius:6px;z-index:1}
 #settings label,.datum,.past{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #ffffff10;gap:.6em;padding:.57em .4em}
 #settings input[type=checkbox]{width:1.2em;height:1.2em}
-#settings input[type=range]{width:40%}
 select,input[type=number],#defaults{padding:.25em .6em;background:#273143;border:1px solid #ffffff20;border-radius:4px;width:6em}
 #defaults{width:auto;margin:.45em 0}
 small{display:block;color:var(--dim);padding:.6em .4em}
@@ -172,7 +171,15 @@ footer{flex-wrap:wrap}
 #settings input[type=checkbox]:checked{background:var(--ice)}
 #settings input[type=checkbox]:checked:before{left:auto;right:.16em;background:#121c2a}
 #settings output{margin-left:auto;color:var(--ice);text-align:right;white-space:nowrap;font-size:.9em}
-#settings input[type=range]{width:38%;min-width:50px;margin:0}
+#settings input[type=range]{flex:0 0 38%;width:38%;min-width:50px;margin:0}
+input[type=range]{touch-action:none;cursor:pointer}
+#settings label:has(input[type=range]){display:grid;grid-template-columns:minmax(0,1fr) 5.3em 38%;overflow-wrap:anywhere}
+#settings label:has(input[type=range]) input[type=range]{width:100%}
+#appearance,#combat{container-type:inline-size}
+@container(max-width:20em){
+  #settings label:has(input[type=range]){grid-template-columns:minmax(0,1fr) 5.3em;row-gap:.25em}
+  #settings input[type=range]{grid-column:1/-1}
+}
 #settings select:not(#ffBoss){width:9em;max-width:55%;font-size:.94em}
 #sample{padding:.6em .1em 0}
 #sample .row{background-color:rgba(var(--base),var(--opacity))}
@@ -3200,7 +3207,7 @@ function setupStudio(){
 
 const {setupUpdates,syncUpdates,updateNotice}=(()=>{
 // Public metadata only. Never follow an API-provided URL or render release HTML.
-const installedTag='v1.4.5-beta';
+const installedTag='v1.4.6-beta';
 const releasesHome='https://github.com/ToxicRayquaza/Aetherglass-Overlay/releases';
 const releasesAPI='https://api.github.com/repos/ToxicRayquaza/Aetherglass-Overlay/releases?per_page=100';
 const updatePeriod=6*3600000;
@@ -3228,20 +3235,26 @@ let candidate='',updateMode='',checking=null,nextCheck=0,skipTag='',laterUntil=0
 function saveDismissal(){
   try{localStorage.setItem(storageKey+'-updates',JSON.stringify({skipTag,laterUntil}))}catch{}
 }
-let installing=false,done=false;
+let installing=false,done=false,retryAfter=0;
 const site='/Aetherglass-Overlay/';
 const webKey='ag-pages-version';
-async function catalogTags(){
-  const response=await fetch(site+'version.json',{cache:'no-store',redirect:'error',credentials:'omit'});
+async function catalogTags(signal){
+  const response=await fetch(site+'version.json',{signal,cache:'no-store',redirect:'error',credentials:'omit'});
   if(!response.ok)throw Error();
   return (await response.json()).filter(tag=>releaseNumber(tag));
 }
 async function stageVersion(tag){
+  const controller=new AbortController();
+  const timer=setTimeout(()=>controller.abort(),30000);
+  try{return await cacheVersion(tag,controller.signal)}
+  finally{clearTimeout(timer)}
+}
+async function cacheVersion(tag,signal){
   if(!releaseNumber(tag))throw Error();
   const cache='caches' in window?await caches.open('aetherglass-pages-1').catch(()=>null):null;
   const folder=site+'versions/'+tag+'/';
   for(const path of [site,site+'Records.html',folder+'Aetherglass.html',folder+'Records.html']){
-    const reply=await fetch(path,{redirect:'error',credentials:'omit',cache:'no-store'});
+    const reply=await fetch(path,{signal,redirect:'error',credentials:'omit',cache:'no-store'});
     if(!reply.ok||!reply.headers.get('content-type')?.includes('text/html'))throw Error();
     const html=await reply.clone().text();
     if(!html.includes('Aetherglass')|| (path.endsWith('/Aetherglass.html')&&!html.includes("const installedTag='"+tag+"'")))throw Error();
@@ -3251,6 +3264,7 @@ async function stageVersion(tag){
 }
 async function switchVersion(tag,auto=false){
   if(!pagesMode||installing||!$('celebration').hidden||data.current?.active||!releaseNumber(tag))return;
+  if(auto&&Date.now()<retryAfter)return;
   installing=true;
   $('installStatus').textContent='Preparing '+tag+'…';
   try{
@@ -3261,7 +3275,7 @@ async function switchVersion(tag,auto=false){
     localStorage.setItem(webKey,tag);
     if(!auto&&newerTag(installedTag,tag))localStorage.removeItem('ag-web-auto');
     location.replace(site+'versions/'+tag+'/Aetherglass.html'+location.search);
-  }catch{$('installStatus').textContent='Version unavailable. Current version retained.'}
+  }catch{if(auto)retryAfter=Date.now()+300000;$('installStatus').textContent='Version unavailable. Current version retained.'}
   finally{installing=false}
 }
 function setupWeb(){
@@ -3327,7 +3341,8 @@ function setupTransfer(){
         {name:x.name.slice(0,32),values:clean(x.values)}:null);
       opts=original;
       looks.forEach((x,i)=>{if(x)localStorage.setItem(slot(i),JSON.stringify(x))});
-      if(Number(item.height)>=300&&Number(item.height)<=5000)localStorage.setItem(storageKey+'-height',String(Number(item.height)));
+      if(item.height===null||item.height==='0'||item.height===0)localStorage.removeItem(storageKey+'-height');
+      else if(Number(item.height)>=300&&Number(item.height)<=5000)localStorage.setItem(storageKey+'-height',String(Number(item.height)));
       localStorage.setItem(storageKey,JSON.stringify(next));
       if(item.sound!=='custom'&&[...$('soundPreset').options].some(o=>o.value===item.sound))
         localStorage.setItem(storageKey+'-audio-preset',item.sound);
@@ -3354,8 +3369,8 @@ async function checkReleases(){
   try{
     const response=pagesMode?null:await fetch(releasesAPI,{credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',cache:'no-store',signal:controller.signal});
     if(!pagesMode&&!response.ok)throw Error();
-    const items=pagesMode?(await catalogTags()).map(tag_name=>({tag_name,draft:false,prerelease:tag_name.endsWith('-beta')})):await response.json();
-    if(controller.signal.aborted)return;
+    const items=pagesMode?(await catalogTags(controller.signal)).map(tag_name=>({tag_name,draft:false,prerelease:tag_name.endsWith('-beta')})):await response.json();
+    if(controller.signal.aborted)throw Error();
     candidate=releaseCandidate(items,opts.releaseTrack);
     $('releaseLink').href=releasesHome+(candidate?'/tag/'+candidate:'');
     $('newVersion').textContent='Update · '+candidate;
@@ -3365,13 +3380,17 @@ async function checkReleases(){
     if(checking===controller)$('checkResult').textContent='Check unavailable. Try again later or open GitHub.';
   }finally{
     clearTimeout(timer);
-    if(checking===controller){checking=null;$('checkNow').disabled=false}
+    if(checking===controller){checking=null;$('checkNow').disabled=false;updateNotice()}
   }
 }
 function syncUpdates(){
   const mode=opts.releaseTrack+opts.autoUpdates;
   if(updateMode===mode||done)return;
   updateMode=mode;
+  if(pagesMode&&!opts.autoUpdates){
+    $('webAuto').checked=false;
+    try{localStorage.removeItem('ag-web-auto')}catch{}
+  }
   checking?.abort();
   checking=null;
   candidate='';
@@ -3388,7 +3407,7 @@ function setupUpdates(){
     setupWeb();
     $('installed').nextElementSibling.textContent='Hosted versions come from GitHub Pages. Checks share normal browser headers with GitHub. Combat data and FFLogs credentials stay off GitHub.';
   }
-  $('installed').textContent='Aetherglass 1.45 Beta · '+installedTag;
+  $('installed').textContent='Aetherglass 1.46 Beta · '+installedTag;
   try{
     const state=JSON.parse(localStorage.getItem(storageKey+'-updates'));
     if(releaseNumber(state?.skipTag))skipTag=state.skipTag;
@@ -3938,7 +3957,7 @@ function applySettings(sync=false) {
   meter.classList.toggle('extended',Object.keys(stats).filter(enabled).length>3);
   for(const out of $('settings').querySelectorAll('output')) {
     const id=out.getAttribute('for');
-    out.textContent=id==='rows'&&!opts.rows?'All':opts[id]+out.dataset.unit;
+    showRangeValue(out,id,opts[id]);
   }
   if(sync) for(const key of Object.keys(defaults)) {
     const input=$(key);
@@ -3985,9 +4004,42 @@ for(const btn of $('metrics').children) btn.onclick=()=>{
   openPanel('');
   applySettings();
 };
+function showRangeValue(out,id,value){
+  out.textContent=id==='rows'&&!value?'All':value+out.dataset.unit;
+}
+// Leave native thumb tracking alone. Rescaling its parent mid-gesture
+// changes the mapping from pointer coordinates to values.
+let rangeDrag=null;
+$('settings').addEventListener('pointerdown',e=>{
+  if(e.button!==0 || !e.isPrimary || e.target.type!=='range')return;
+  rangeDrag={node:e.target,pointer:e.pointerId};
+});
+function finishRange(e){
+  if(!rangeDrag || (e.type!=='blur' && e.pointerId!==rangeDrag.pointer))return;
+  const {node}=rangeDrag;
+  rangeDrag=null;
+  if(e.type==='pointercancel'){
+    node.value=opts[node.id];
+    showRangeValue(node.previousElementSibling,node.id,node.valueAsNumber);
+    return;
+  }
+  if(node.valueAsNumber===opts[node.id])return;
+  const scroller=$('settings'),top=node.getBoundingClientRect().top;
+  setting(node.id,node.value);
+  applySettings();
+  // Keep the adjusted control in view after scale or wrapping changes.
+  scroller.scrollTop+=node.getBoundingClientRect().top-top;
+}
+window.addEventListener('pointerup',finishRange,true);
+window.addEventListener('pointercancel',finishRange,true);
+window.addEventListener('blur',finishRange);
 $('settings').oninput=e=>{
   const node=e.target;
   if(!Object.prototype.hasOwnProperty.call(defaults,node.id)) return;
+  if(rangeDrag?.node===node){
+    showRangeValue(node.previousElementSibling,node.id,node.valueAsNumber);
+    return;
+  }
   setting(node.id,node.type==='checkbox'?node.checked:node.value);
   if(node.id==='barColor') $('barMode').value=opts.barMode='solid';
   applySettings();
@@ -4002,7 +4054,10 @@ $('source').onclick=()=>{openPanel('settings');selectTab($('logsTab'))};
 window.addEventListener('resize',()=>render());
 $('goalRate').onchange=()=>applySettings(true);
 $('enrage').onchange=()=>applySettings(true);
-$('defaults').onclick=()=>{opts={...defaults};$('resetSound').click();applySettings(true)};
+$('defaults').onclick=()=>{opts={...defaults};
+  $('meter').style.removeProperty('--frameHeight');
+  try{localStorage.removeItem(storageKey+'-height')}catch{}
+  $('resetSound').click();applySettings(true)};
 $('return').onclick=()=>{pinned=null;openPanel('')};
 $('back').append(icon('back'));
 $('back').onclick=()=>openPanel('');
@@ -4136,6 +4191,7 @@ setupConnection();
     const below=bounds.bottom-r.bottom, above=r.top-bounds.top;
     Object.assign(menu.style,{width:width+'px',left:Math.max(bounds.left+5,r.right-width)+'px',
       maxHeight:Math.min(270,Math.max(above,below)-4)+'px'});
+    menu.dataset.scroll=String($('settings').scrollTop);
     let current;
     for(const option of input.options){
       if(option.hidden)continue;
@@ -4143,7 +4199,7 @@ setupConnection();
       b.disabled=option.disabled;
       if(option.selected){b.setAttribute('aria-pressed','true');current=b}
       b.onclick=()=>{
-        if(input.disabled||!input.contains(option)){close();return}
+        if(input.disabled||option.disabled||!input.contains(option)){close();return}
         const changed=!option.selected;
         option.selected=true;
         close();
@@ -4185,7 +4241,7 @@ setupConnection();
   },true);
   window.addEventListener('blur',close);
   window.addEventListener('resize',close);
-  $('settings').addEventListener('scroll',()=>{tip.hidden=true;if(owner&&!owner.getClientRects().length)close()});
+  $('settings').addEventListener('scroll',()=>{tip.hidden=true;if(owner&&(!owner.getClientRects().length||Number(menu.dataset.scroll)!==$('settings').scrollTop))close()});
   const hints={
     pass:'Pass clicks to the game. Hold Ctrl+Shift to interact.',
     lock:'Keep the meter in place and disable resizing.',
@@ -4228,7 +4284,8 @@ setupConnection();
     if(!valid)return;
     $('colorPreview').style.backgroundColor='#'+digits;
     sliders.forEach((slider,i)=>{
-      slider.value=parseInt(digits.slice(i*2,i*2+2),16);
+      const channel=parseInt(digits.slice(i*2,i*2+2),16);
+      if(slider.valueAsNumber!==channel)slider.value=channel;
       slider.nextElementSibling.textContent=slider.value;
     });
   }

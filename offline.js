@@ -10,13 +10,17 @@ self.addEventListener('fetch',event=>{
   const page=url.href.slice(base.length).split('?')[0];
   if(!valid.test(page))return;
   event.respondWith((async()=>{
-    const cache=await caches.open(cacheName),key=base+page;
-    const hit=await cache.match(key);
+    let cache,hit;
+    const key=base+page;
+    try{
+      cache=await caches.open(cacheName);
+      hit=await cache.match(key);
+    }catch{/* Online navigation still works when storage is unavailable. */}
     if(hit&&page.startsWith('versions/'))return hit;
     try{
       const reply=await fetch(r);
       if(reply.ok&&!reply.redirected){
-        await cache.put(key,reply.clone()).catch(()=>{});
+        if(cache)await cache.put(key,reply.clone()).catch(()=>{});
         return reply;
       }
       return hit||reply;
