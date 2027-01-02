@@ -20,7 +20,7 @@ const defaults={...studioDefaults,autoUpdates:pagesMode,releaseTrack:'beta',
   iconBorder:DEMO?'snow':'off',borderScope:'self',recordStyle:DEMO?'commendation':'classic',
   recordBorder:true,recordClear:false,personalTheme:DEMO?'frost':'standard',hideNpcs:false,celebrate:true,popVolume:35,metric:'dps',autoRates:true,autoRanks:true,showRank:false,compact:false,private:false,target:true,opacity:95,size:15,enrage:0,
   showDps:true,showRdps:DEMO,showNdps:DEMO,showAdps:DEMO,compare:true,
-  icons:true,highlight:true,summaryOn:true,numbers:'short',font:'system',scale:100,width:DEMO?480:900,
+  icons:true,highlight:true,summaryOn:true,numbers:'short',font:'system',scale:100,
   gap:4,rowPad:4,rows:0,rounding:10,barOpacity:50,barMode:'job',border:true,motion:true,
   accent:'#8ae3e3',baseColor:'#171e2c',ink:'#f5f8ff',barColor:'#58b5e0'};
 const storageKey='aetherglass-v1-'+(DEMO?'demo':'act');
@@ -193,7 +193,7 @@ function fitRows(){
   const space=list.clientHeight/n;
   const gap=Math.min(opts.gap*opts.scale/100,space*.12);
   const h=space-gap-2;
-  const font=Math.min(opts.size*opts.scale/100,innerWidth*.05,opts.width*.05);
+  const font=Math.min(opts.size*opts.scale/100,innerWidth*.05,list.clientWidth*.055);
   const extra=compareKeys().length?1.2:0;
   const padding=Math.min(opts.rowPad*opts.scale/100,h*.085);
   const slim=opts.compact||h-padding*2<font*(2.55+extra)*.82;
@@ -428,7 +428,12 @@ function render() {
 
   const imported=reportFor(fight);
   const alliance=!!ranked?.alliance && !panel && !folded;
-  $('meter').classList.toggle('alliance',alliance);
+  meter.classList.toggle('alliance',alliance);
+  // Embedded Chromium versions without :has() still need a definite flex height.
+  const count=opts.fitBars && !panel && !folded && !alliance ? ranked?.rows.length||0 : 0;
+  meter.classList.toggle('fitActive',count>0);
+  meter.classList.toggle('fitSix',count>=6);
+  meter.classList.toggle('fitMany',count>=9);
   $('list').setAttribute('aria-label',(alliance?'Alliance · '+ranked.playerCount+' players · ':'')+stats[opts.metric].label+' rankings');
   const need=[opts.metric,...(alliance?[]:compareKeys())].filter(k=>stats[k].adjusted);
   const missing=need.some(key=>!ranked?.rows.some(p=>p[key]!=null));
@@ -514,7 +519,7 @@ function applySettings(sync=false) {
   for(const [key,value] of Object.entries({
     hoverAlpha:opts.hoverAlpha/100,idleTime:opts.idleTime+"s",opacity:opts.opacity/100,base:rgb(opts.baseColor),ice:opts.accent,ink:opts.ink,
     radius:opts.rounding+'px',barAlpha:opts.barOpacity/100,gap:opts.gap*scale+'px',
-    pad:opts.rowPad*scale+'px',width:opts.width+'px',text:opts.size*scale+'px',
+    pad:opts.rowPad*scale+'px',text:opts.size*scale+'px',
     typeface:{system:'"Segoe UI",system-ui,sans-serif',sans:'Arial,sans-serif',mono:'Consolas,monospace'}[opts.font]
   })) meter.style.setProperty('--'+key,value);
   for(const [name,flag] of Object.entries({compact:opts.compact,noIcons:!opts.icons,noMotion:!opts.motion||opts.economy,
@@ -710,13 +715,21 @@ setupConnection();
   frame.append(grip);
   document.body.append(menu,tip);
   const key=storageKey+'-height';
+  const widthKey=storageKey+'-frameWidth';
+  function width(w){
+    frame.style.setProperty('--width',w?w+'px':DEMO?'480px':'100vw');
+    try{if(w)localStorage.setItem(widthKey,String(w));else localStorage.removeItem(widthKey)}catch{}
+  }
+  let savedWidth;
+  try{savedWidth=Number(localStorage.getItem(widthKey))}catch{}
+  width(Number.isFinite(savedWidth)&&savedWidth>=300?savedWidth:0);
   function height(h){
     frame.style.setProperty('--frameHeight',h?h+'px':'100vh');
     try{localStorage.setItem(key,String(h))}catch{}
   }
   try{const h=Number(localStorage.getItem(key));if(h>=300)height(h)}catch{}
   function resize(w,h,scale){
-    opts.width=Math.min(900,Math.max(300,Math.round(w)));
+    width(w && Math.max(300,Math.round(w)));
     opts.scale=Math.min(145,Math.max(75,Math.round(scale/5)*5));
     height(h===0?0:Math.max(300,Math.round(h)));
     applySettings(true);
@@ -727,7 +740,8 @@ setupConnection();
   window.addEventListener('resize',()=>{
     if(!gesture && !DEMO && window.OverlayPluginApi && !frame.classList.contains('fixed') && previousWidth>0 && innerWidth>0 && innerHeight>0){
       start ||= {width:previousWidth,scale:opts.scale};
-      resize(innerWidth,0,start.scale*innerWidth/start.width);
+      place(null);
+      resize(0,0,start.scale*innerWidth/start.width);
       clearTimeout(settle);
       settle=setTimeout(()=>start=null,350);
     }
@@ -737,11 +751,20 @@ setupConnection();
     frame.classList.toggle('placed',!!point);
     frame.dispatchEvent(new CustomEvent('framePosition',{detail:point}));
     if(!document.body.classList.contains('browserMeter')){
+      try{
+        if(point)localStorage.setItem(storageKey+'-offset',JSON.stringify(point));
+        else localStorage.removeItem(storageKey+'-offset');
+      }catch{}
       if(point)Object.assign(frame.style,{position:'fixed',left:point.x+'px',top:point.y+'px'});
       else for(const k of ['position','left','top'])frame.style.removeProperty(k);
     }
   }
-  frame.addEventListener('resetFrame',()=>place(null));
+  if(!DEMO && !new URLSearchParams(location.search).has('OVERLAY_WS'))try{
+    const p=JSON.parse(localStorage.getItem(storageKey+'-offset'));
+    if(Number.isFinite(p?.x)&&Number.isFinite(p?.y))
+      place({x:Math.max(0,Math.min(innerWidth-frame.offsetWidth,p.x)),y:Math.max(0,Math.min(innerHeight-frame.offsetHeight,p.y))});
+  }catch{}
+  frame.addEventListener('resetFrame',()=>{place(null);width(0)});
   new ResizeObserver(()=>{
     if(gesture || !frame.classList.contains('placed') || frame.classList.contains('folded'))return;
     const r=frame.getBoundingClientRect();
@@ -751,7 +774,7 @@ setupConnection();
   function drawSize(g){
     g.raf=0;
     const {r,west,north,dx,dy}=g;
-    g.w=Math.min(900,west?r.right:innerWidth-r.left,Math.max(300,Math.round(r.width+dx)));
+    g.w=Math.min(west?r.right:innerWidth-r.left,Math.max(300,Math.round(r.width+dx)));
     g.h=Math.min(north?r.bottom:innerHeight-r.top,Math.max(300,Math.round(r.height+dy)));
     g.point={x:west?r.right-g.w:r.left,y:north?r.bottom-g.h:r.top};
     Object.assign(frame.style,{position:'fixed',margin:'0',left:g.point.x+'px',top:g.point.y+'px'});
@@ -786,6 +809,7 @@ setupConnection();
     handle.setAttribute('aria-label',corner.toUpperCase()+' corner · Drag to resize. Double-click to reset.');
     if(handle!==grip)frame.append(handle);
     const west=corner.endsWith('w'), north=corner.startsWith('n');
+    handle.title='Lock position in ACT, then drag to resize. Double-click to reset.';
     handle.onpointerdown=e=>{
       if(e.button!==0 || !e.isPrimary)return;
       if(gesture)finish({type:'blur'});
@@ -801,7 +825,7 @@ setupConnection();
       if(g.moved && !g.raf)g.raf=requestAnimationFrame(()=>drawSize(g));
     };
     handle.onlostpointercapture=finish;
-    handle.ondblclick=()=>{place(null);resize(defaults.width,0,100)};
+    handle.ondblclick=()=>{place(null);resize(0,0,100)};
     handle.onkeydown=e=>{
       if(!e.key.startsWith('Arrow'))return;
       e.preventDefault();

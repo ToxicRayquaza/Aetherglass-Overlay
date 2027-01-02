@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.7.1 — Hosted meter hotfix
+
+- Auto-fit distributes the available height evenly in older ACT browsers.
+- Removed the width slider and 900 px cap. Lock the overlay position in ACT and disable click-through to resize from any corner. Double-click a corner to reset.
+- The meter remembers its size and position across reloads. No helper upgrade is required.
+
 ## 1.7 (v1.7.0) — Customization and general bug fixes
 
 ### Customization additions

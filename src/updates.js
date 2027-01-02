@@ -1,7 +1,7 @@
 const {setupUpdates,syncUpdates,updateNotice}=(()=>{
 // Public metadata only. Never follow an API-provided URL or render release HTML.
 const desktopBuild=typeof document!=='undefined' && !!document.querySelector('meta[name="ag-desktop"]');
-const installedTag='v1.7.0';
+const installedTag='v1.7.1';
 const releasesHome='https://github.com/ToxicRayquaza/Aetherglass-Overlay/releases';
 const releasesAPI='https://api.github.com/repos/ToxicRayquaza/Aetherglass-Overlay/releases?per_page=100';
 const updatePeriod=6*3600000;
@@ -111,7 +111,7 @@ function setupTransfer(){
   $('exportPrefs').onclick=async()=>{
     try{
       const looks=[0,1,2].map(i=>JSON.parse(localStorage.getItem(slot(i))));
-      box.value=JSON.stringify({format:'AG1',settings:opts,looks,sound:$('soundPreset').value,height:localStorage.getItem(storageKey+'-height')});
+      box.value=JSON.stringify({format:'AG1',settings:opts,looks,sound:$('soundPreset').value,frameWidth:localStorage.getItem(storageKey+'-frameWidth'),height:localStorage.getItem(storageKey+'-height')});
       box.select();
       msg.textContent='Press Ctrl+C to copy. Keep this private.';
       await navigator.clipboard.writeText(box.value);
@@ -135,13 +135,16 @@ function setupTransfer(){
         {name:x.name.slice(0,32),values:clean(x.values)}:null);
       opts=original;
       looks.forEach((x,i)=>{if(x)localStorage.setItem(slot(i),JSON.stringify(x))});
+      const w=Number(item.frameWidth);
+      if(Number.isFinite(w)&&w>=300)localStorage.setItem(storageKey+'-frameWidth',String(Math.round(w)));
+      else localStorage.removeItem(storageKey+'-frameWidth');
       if(item.height===null||item.height==='0'||item.height===0)localStorage.removeItem(storageKey+'-height');
       else if(Number(item.height)>=300&&Number(item.height)<=5000)localStorage.setItem(storageKey+'-height',String(Number(item.height)));
       localStorage.setItem(storageKey,JSON.stringify(next));
       if(item.sound!=='custom'&&[...$('soundPreset').options].some(o=>o.value===item.sound))
         localStorage.setItem(storageKey+'-audio-preset',item.sound);
       opts=next;applySettings(true);box.value='';
-      msg.textContent='Imported. Reload for sound, slots and height.';
+      msg.textContent='Imported. Reload for sound, slots and dimensions.';
     }catch{opts=original;msg.textContent='Import failed. Check the text, storage and combat state.'}
   };
 }
@@ -201,7 +204,7 @@ function setupUpdates(){
     setupWeb();
     $('installed').nextElementSibling.textContent='Hosted versions come from GitHub Pages. Checks share normal browser headers with GitHub. Combat data and FFLogs credentials stay off GitHub.';
   }
-  $('installed').textContent='Aetherglass 1.7 · '+installedTag;
+  $('installed').textContent='Aetherglass 1.7.1 · '+installedTag;
   try{
     const state=JSON.parse(localStorage.getItem(storageKey+'-updates'));
     if(releaseNumber(state?.skipTag))skipTag=state.skipTag;
