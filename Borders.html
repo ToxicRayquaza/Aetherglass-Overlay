@@ -500,7 +500,7 @@ body.detached.transparent{background:transparent}
 #meter:not(.folded){height:var(--frameHeight,100vh)}
 #meter:not(.folded) #content,#meter.editing #panel,#meter.editing #settings{flex:1 1 auto}
 .resizeGrip{position:absolute;right:0;bottom:0;width:15px;height:15px;cursor:nwse-resize;touch-action:none;background:repeating-linear-gradient(135deg,transparent 0 3px,var(--ice) 3px 4px);clip-path:polygon(100% 0,100% 100%,0 100%)}
-.fixed .resizeGrip,.passing .resizeGrip,.folded .resizeGrip{display:none}
+.passing .resizeGrip,.folded .resizeGrip{display:none}
 .choices,.hintBox{position:fixed;z-index:1000;padding:4px;background:#101928;color:#eff6ff;border:1px solid #7293b4;border-radius:6px;box-shadow:0 3px 10px #0007;font:13px/1.35 system-ui}
 .hintBox{pointer-events:none;max-width:min(240px,95vw);padding:5px 9px}
 .choices{overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
@@ -549,14 +549,14 @@ body.detached.transparent{background:transparent}
 #meter.editing #panel{overflow:hidden}
 #meter.editing #settings{scroll-padding-top:40px}
 #meter.editing footer{font-size:min(1em,14px)}
-#meter:not(.folded):has(#list.fitting:not([hidden])) #content{display:flex;flex-direction:column;overflow:hidden}
-#list.fitting{min-height:0;flex:1;grid-auto-rows:minmax(0,1fr);overflow:hidden;gap:var(--fitGap);font-size:var(--fitText)}
+#meter.fitActive #content{display:flex;flex-direction:column;overflow:hidden}
+#list.fitting{min-height:0;flex:1 1 0px;grid-auto-rows:minmax(0,1fr);overflow:hidden;gap:var(--fitGap);font-size:var(--fitText)}
 #list.fitting .row{height:100%;min-height:0;padding-block:0;align-content:center}
 #list.fitting.slim .line,#list.fitting.slim .sub,#list.fitting.single .compare{display:none}
 #list.fitting.slim .job{height:1.38em;width:1.38em}
 .name .lossCount{display:inline-flex;align-items:center;gap:.12em;font-size:.81em;color:#ffe2d6;flex:none;line-height:1.2}
 .lossCount svg{width:1.02em;height:1.02em;filter:drop-shadow(0 1px 1px #0008)}
-.resizeGrip{width:17px;height:17px;z-index:5;opacity:.55}
+.resizeGrip{width:21px;height:21px;z-index:5;opacity:.55}
 .resizeGrip:hover,.resizeGrip:focus-visible,.sizing .resizeGrip{opacity:1}
 .resizeGrip[data-corner^=n]{bottom:auto;top:0}
 .resizeGrip[data-corner$=w]{right:auto;left:0}
@@ -573,10 +573,10 @@ body.detached.transparent{background:transparent}
 #meter{container-name:meter;container-type:size}
 #meter.placed{max-height:100vh}
 #list.fitting .row .identity{min-width:0}
-#meter:not(.folded):has(#list.fitting:not([hidden])) #source{flex:none}
+#meter.fitActive #source{flex:none}
 #meter.editing #sample .name{overflow:hidden}
 @container meter (height < 475px){
-  #meter:not(.folded):has(#list.fitting:not([hidden]) .row:nth-child(9)) #raidHud{max-height:12cqh;overflow:auto}
+  #meter.fitMany #raidHud{max-height:12cqh;overflow:auto}
 }
 #meter.folded{container-type:inline-size}
 @container meter (height < 540px){
@@ -587,7 +587,7 @@ body.detached.transparent{background:transparent}
 }
 @container meter (height < 390px){
   #meter:not(.folded) #heading{padding-block:4px}
-  .editing footer,#meter:not(.folded):has(#list.fitting:not([hidden]) .row:nth-child(6)) :is(#heading,#summary,#hp){display:none}
+  .editing footer,#meter.fitSix :is(#heading,#summary,#hp){display:none}
   #meter.editing #sample{grid-template-columns:repeat(2,minmax(0,1fr))}
   #meter.editing #sample .rank{display:none}
   .editing #sample .row{grid-template-columns:2em minmax(0,1fr) auto}
@@ -601,12 +601,12 @@ body.detached.transparent{background:transparent}
 
 /* Preserve name and score space in short, crowded bar layouts. */
 @container meter (height < 500px){
-  #meter:has(#list.fitting:not([hidden]) .row:nth-child(9)):not(.folded) #heading{padding-block:3px;font-size:12px}
-  #meter:has(#list.fitting:not([hidden]) .row:nth-child(9)) #hp{height:18px;font-size:11px}
-  #meter:has(#list.fitting:not([hidden]) .row:nth-child(9)) #summary{min-height:1.9em;font-size:11px}
-  #meter:has(#list.fitting:not([hidden]) .row:nth-child(9)) footer{font-size:12px;padding-block:3px;gap:3px}
-  #meter:has(#list.fitting:not([hidden]) .row:nth-child(9)) .tools svg{width:16px;height:16px}
-  #meter:has(#list.fitting:not([hidden]) .row:nth-child(9)) #metrics button{font-size:11px}
+  #meter.fitMany #heading{padding-block:3px;font-size:12px}
+  #meter.fitMany #hp{height:18px;font-size:11px}
+  #meter.fitMany #summary{min-height:1.9em;font-size:11px}
+  #meter.fitMany footer{font-size:12px;padding-block:3px;gap:3px}
+  #meter.fitMany .tools svg{width:16px;height:16px}
+  #meter.fitMany #metrics button{font-size:11px}
 }
 
 body{min-height:100vh;background:radial-gradient(ellipse at 50% 0,#243853,#0c1321 66%);padding:4vh 15px}
