@@ -189,10 +189,7 @@ input[type=range]{touch-action:none;cursor:pointer}
 #sample{background:#151c29;padding:.6em .1em .4em}
 #sample .row{box-shadow:0 0 0 1px #ffffff18}
 #meter.editing #settings{scrollbar-gutter:stable}
-@media(min-height:660px){
-  #settings #sample{position:sticky;top:var(--tabsHeight);z-index:1}
-  #meter.editing #settings:has(#styleTab[aria-selected=true]){scroll-padding-top:calc(var(--tabsHeight) + var(--previewHeight))}
-}
+
 @media(max-height:500px){.editing #summary,.editing #hp,.editing #heading{display:none}}
 @media(max-height:270px){.editing footer{display:none}}
 
@@ -222,7 +219,7 @@ input[type=range]{touch-action:none;cursor:pointer}
   #recordTitle{font-size:17px}
 }
 @media(prefers-reduced-motion:no-preference){
-  #recordWindow:not(.still) #recordCard{animation:arrive .36s cubic-bezier(.2,.85,.3,1.3)}
+  #recordWindow:not(.still):not(.commendation) #recordCard{animation:arrive .36s cubic-bezier(.2,.85,.3,1.3)}
   @keyframes arrive{from{opacity:0;transform:translateY(10px) scale(.88)}to{opacity:1;transform:none}}
 }
 
@@ -452,25 +449,32 @@ body.detached.transparent{background:transparent}
 .commendation .commendMark:before,.commendation .commendMark:after{content:"";height:1px;flex:1;background:linear-gradient(90deg,transparent,#ffe6aebd);box-shadow:0 1px 1px #16100b85}
 .commendation .commendMark:after{transform:rotate(180deg)}
 .commendation #recordCard .commendMark svg{display:block;width:28px;margin:0;color:#ffdf93;filter:none}
-.commendation #recordTitle,.commendation #recordValue{
-  font-family:"Segoe UI",Arial,sans-serif;color:#ffe2a7;letter-spacing:-.025em;
-  font-weight:700;paint-order:stroke fill;-webkit-text-stroke:3px #16151a;
+/* Keep the glyphs at their native size. Older ACT browsers paint strokes over the fill. */
+#recordWindow.commendation #recordCard{
+  container-type:inline-size;
+  text-shadow:-1px 0 #16151a,1px 0 #16151a,0 -1px #16151a,0 1px #16151a,0 2px 2px #08080c;
 }
-.commendation #recordTitle{font-size:min(10vw,36px);white-space:nowrap;transform:scaleX(.72);margin:0 0 4px}
-.commendation #recordScore,.commendation #recordResult,.commendation #recordFight{text-shadow:1px 1px 2px #121217,-1px -1px 2px #121217,0 1px 4px #000}
+.commendation #recordTitle,.commendation #recordValue{
+  font-family:"Segoe UI",Arial,sans-serif;color:#ffe2a7;font-weight:700;letter-spacing:normal;
+}
+.commendation #recordTitle{
+  font-size:min(8vw,29px);font-size:clamp(14px,8.5cqw,30px);
+  max-width:100%;margin:0 0 4px;
+}
 .commendation #recordScore{font-size:15px;color:#ffe9bc;white-space:nowrap}
-.commendation #recordValue{font-size:27px;color:#ffefc6}
+.commendation #recordValue{font-size:27px;font-size:clamp(17px,10cqw,27px);color:#ffefc6}
 .commendation #recordResult{gap:8px;color:#f5ede1;font-size:14px;font-weight:600;line-height:1.25}
 .commendation #recordGain{color:#ffdc88}
 .commendation #recordFight{order:1;max-width:92%;color:#eee7da;margin:6px 0 0}
 @media(max-height:230px){
-  .commendation #recordTitle{font-size:min(9vw,32px)}
+  .commendation #recordTitle{font-size:min(8vw,28px);font-size:clamp(14px,8.5cqw,28px)}
   .commendation #recordResult{margin-top:5px}
 }
 @media(max-height:144px){
   .commendation .commendMark{display:none}
-  .commendation #recordTitle{font-size:min(9vw,26px)}
-  .commendation #recordValue{font-size:21px}
+  .commendation #recordTitle{font-size:min(8vw,22px);font-size:clamp(14px,8.5cqw,22px)}
+  .commendation #recordValue{font-size:min(10vw,21px)}
+  .commendation #recordResult{font-size:12px;row-gap:1px;margin-top:2px}
 }
 @media(max-height:325px){
   body:not(.recipient) .commendation .commendMark{display:none}
@@ -531,6 +535,80 @@ body.detached.transparent{background:transparent}
 #settings #verifyHint,#settings #autoHint{display:block;padding:.15em .2em .55em;line-height:1.4}
 #settings #verifyHint:empty{display:none}
 
+#meter:not(.editing) #sample,.folded #sample{display:none}
+.editing #sample{flex:none;display:grid;gap:min(3px,var(--gap));background:transparent;padding:9px 1px 4px;font-size:min(calc(var(--text)*.87),16px,4cqw)}
+#sample .row{padding-block:min(calc(var(--pad)*.45),3px);min-height:1.75em}
+#sample .job{width:1.5em;height:1.5em}
+#sample .score{font-weight:700}
+#tabs{font-size:min(14px,3cqw);gap:1px}
+#tabs button{flex:1 0 auto;padding:.68em 0}
+#settings #aliasText{background:#101925;border:1px solid #ffffff36;border-radius:.3em;padding:.35em .5em;width:48%;min-width:0}
+#settings #appearance select{max-width:52%;min-width:0}
+#meter.editing #summary,#meter.editing #hp{display:none}
+#meter.editing .panelHead{flex:none}
+#meter.editing #panel{overflow:hidden}
+#meter.editing #settings{scroll-padding-top:40px}
+#meter.editing footer{font-size:min(1em,14px)}
+#meter:not(.folded):has(#list.fitting:not([hidden])) #content{display:flex;flex-direction:column;overflow:hidden}
+#list.fitting{min-height:0;flex:1;grid-auto-rows:minmax(0,1fr);overflow:hidden;gap:var(--fitGap);font-size:var(--fitText)}
+#list.fitting .row{height:100%;min-height:0;padding-block:0;align-content:center}
+#list.fitting.slim .line,#list.fitting.slim .sub,#list.fitting.single .compare{display:none}
+#list.fitting.slim .job{height:1.38em;width:1.38em}
+.name .lossCount{display:inline-flex;align-items:center;gap:.12em;font-size:.81em;color:#ffe2d6;flex:none;line-height:1.2}
+.lossCount svg{width:1.02em;height:1.02em;filter:drop-shadow(0 1px 1px #0008)}
+.resizeGrip{width:17px;height:17px;z-index:5;opacity:.55}
+.resizeGrip:hover,.resizeGrip:focus-visible,.sizing .resizeGrip{opacity:1}
+.resizeGrip[data-corner^=n]{bottom:auto;top:0}
+.resizeGrip[data-corner$=w]{right:auto;left:0}
+.resizeGrip[data-corner=nw]{transform:rotate(180deg)}
+.resizeGrip[data-corner=ne]{transform:rotate(-90deg);cursor:nesw-resize}
+.resizeGrip[data-corner=sw]{transform:rotate(90deg);cursor:nesw-resize}
+.demo #meter.sizing,.demo #meter.placed{max-height:100vh}
+.sizing{user-select:none}
+@container (width < 375px){
+  #tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));font-size:12px}
+  #tabs button{padding:4px 0}
+  #meter.editing #settings{scroll-padding-top:55px}
+}
+#meter{container-name:meter;container-type:size}
+#meter.placed{max-height:100vh}
+#list.fitting .row .identity{min-width:0}
+#meter:not(.folded):has(#list.fitting:not([hidden])) #source{flex:none}
+#meter.editing #sample .name{overflow:hidden}
+@container meter (height < 475px){
+  #meter:not(.folded):has(#list.fitting:not([hidden]) .row:nth-child(9)) #raidHud{max-height:12cqh;overflow:auto}
+}
+#meter.folded{container-type:inline-size}
+@container meter (height < 540px){
+  .editing #heading{display:none}
+  .editing #sample{font-size:11px;gap:1px;padding-block:6px 1px}
+  #meter.editing #sample .row{padding-block:0}
+  #tabs button{padding-block:6px}
+}
+@container meter (height < 390px){
+  #meter:not(.folded) #heading{padding-block:4px}
+  .editing footer,#meter:not(.folded):has(#list.fitting:not([hidden]) .row:nth-child(6)) :is(#heading,#summary,#hp){display:none}
+  #meter.editing #sample{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #meter.editing #sample .rank{display:none}
+  .editing #sample .row{grid-template-columns:2em minmax(0,1fr) auto}
+  #meter.editing.noIcons #sample .row{grid-template-columns:minmax(0,1fr) auto}
+}
+
+#meter .name em.flake{display:inline-flex;padding:.08em .22em}
+.flake svg{width:1.22em;height:1.22em}
+#meter.editing #sample .row{background-color:#ffffff09}
+#meter.editing #sample .self{box-shadow:inset 2px 0 var(--ice)}
+
+/* Preserve name and score space in short, crowded bar layouts. */
+@container meter (height < 500px){
+  #meter:has(#list.fitting:not([hidden]) .row:nth-child(9)):not(.folded) #heading{padding-block:3px;font-size:12px}
+  #meter:has(#list.fitting:not([hidden]) .row:nth-child(9)) #hp{height:18px;font-size:11px}
+  #meter:has(#list.fitting:not([hidden]) .row:nth-child(9)) #summary{min-height:1.9em;font-size:11px}
+  #meter:has(#list.fitting:not([hidden]) .row:nth-child(9)) footer{font-size:12px;padding-block:3px;gap:3px}
+  #meter:has(#list.fitting:not([hidden]) .row:nth-child(9)) .tools svg{width:16px;height:16px}
+  #meter:has(#list.fitting:not([hidden]) .row:nth-child(9)) #metrics button{font-size:11px}
+}
+
 body{min-height:100vh;background:radial-gradient(ellipse at 50% 0,#243853,#0c1321 66%);padding:4vh 15px}
 main{max-width:780px;margin:auto}
 h1{color:var(--ice);font-size:12px;text-transform:uppercase;letter-spacing:.22em;text-align:center}
@@ -558,7 +636,7 @@ p{font-size:13px;color:#b2c2d9;text-align:center}
 @media(max-width:500px){#gallery{grid-template-columns:repeat(3,1fr)}#gallery figure .job{width:64px;height:64px}figure .job:not([data-border]){padding:10px}}
 </style>
 <main>
-<h1>Aetherglass &nbsp; / &nbsp; 1.6</h1>
+<h1>Aetherglass &nbsp; / &nbsp; 1.7</h1>
 <div class="controls"><h2>Job icon borders</h2><button id="actual" aria-pressed="false">Meter size</button><label>Job &nbsp;<select id="job"></select></label></div>
 <div id="gallery"></div>
 <div class="controls"><h2>Personal best</h2>
@@ -624,7 +702,7 @@ const crests={
   WHM:'M15 4A8 8 0 1 1 9 17L16 19Q23 16 21 10Q20 6 15 4 M11 10A4 4 0 1 0 19 10A4 4 0 1 0 11 10 M8 19L15 21L18 20L16 30L14 24Z',
   SCH:'M3 10Q16 5 29 10L24 14C35 22 20 30 17 20L16 15L15 20C12 30 -3 22 8 14Z M9 14A3.6 3.6 0 1 0 9.1 14 M23 14A3.6 3.6 0 1 0 23.1 14 M12 11L16 14L20 11Z',
   AST:'M12 3H25L27 5V21L23 24V7H12Z M5 10L7 8H20V27L18 29H5Z M8 11V26H17V11Z M12.5 13L15.5 18.5L12.5 24L9.5 18.5Z',
-  SGE:'M17 2L18 10Q24 11 25 16Q22 21 14 20L9 29L10 20Q3 19 4 14L8 15L13 5L12 14L16 16L21 15L16 13Z',
+  SGE:'M17 2L18 10Q24 11 25 16Q22 21 14 20L9 29L10 20Q3 19 4 14L8 15L13 5L12 14L16 16L21 15L16 13Z M24 2L25 6L29 7L25 8L24 12L23 8L19 7L23 6Z',
   DRG:'M10 3L13 12L15 10L16 2L18 11L20 12L22 3L23 13L25 11L16 30L7 11L10 13Z M11 15L16 20L21 15L16 16Z M14 22L16 25L18 22Z',
   MNK:'M4 16L5 11L16 3L19 3L17 7L5 17Z M8 22L9 17L21 7L25 6L23 11L11 21Z M13 28L14 23L26 13L29 12L28 17L16 27Z',
   NIN:'M11 4Q29 2 25 16Q24 19 20 20Q24 10 11 4 M28 15Q23 31 12 25Q9 23 9 19Q16 26 28 15 M8 26Q-1 10 12 9Q16 9 18 13Q7 10 8 26 M12 16A4 4 0 1 0 20 16A4 4 0 1 0 12 16',
@@ -657,7 +735,12 @@ function icon(name,job=false) {
   svg.setAttribute('class','job');
   const id='enamel'+(++serial);
   const gradient=draw('linearGradient',{id,x1:0,x2:0,y1:0,y2:1},draw('defs',{},svg));
-  for(const [offset,tint] of [[0,'#fff'],[.56,'currentColor'],[1,'#fff0c9']])
+  const stops=name==='SGE'?
+    [[0,'#fff'],[.27,'currentColor'],[.43,'#fff'],[.63,'currentColor'],[.83,'#4892bd'],[1,'#e8ffff']]:
+    name==='LB'?[[0,'#fff9a3'],[.52,'#ffdc29'],[1,'#ffb500']]:
+    [[0,'#fff'],[.56,'currentColor'],[1,'#fff0c9']];
+  if(name==='SGE')gradient.setAttribute('x2','.38');
+  for(const [offset,tint] of stops)
     draw('stop',{offset,'stop-color':tint},gradient);
   // The crest has no backing plate. Only the selected effect adds a frame.
   const d=Object.hasOwnProperty.call(crests,name)?crests[name]:'M16 5L24 16L16 27L8 16Z M16 10L13 16L16 22L19 16Z';
