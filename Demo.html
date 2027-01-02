@@ -501,7 +501,7 @@ body.detached.transparent{background:transparent}
 #meter:not(.folded){height:var(--frameHeight,100vh)}
 #meter:not(.folded) #content,#meter.editing #panel,#meter.editing #settings{flex:1 1 auto}
 .resizeGrip{position:absolute;right:0;bottom:0;width:15px;height:15px;cursor:nwse-resize;touch-action:none;background:repeating-linear-gradient(135deg,transparent 0 3px,var(--ice) 3px 4px);clip-path:polygon(100% 0,100% 100%,0 100%)}
-.passing .resizeGrip,.folded .resizeGrip{display:none}
+.fixed .resizeGrip,.passing .resizeGrip,.folded .resizeGrip{display:none}
 .choices,.hintBox{position:fixed;z-index:1000;padding:4px;background:#101928;color:#eff6ff;border:1px solid #7293b4;border-radius:6px;box-shadow:0 3px 10px #0007;font:13px/1.35 system-ui}
 .hintBox{pointer-events:none;max-width:min(240px,95vw);padding:5px 9px}
 .choices{overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
@@ -551,7 +551,7 @@ body.detached.transparent{background:transparent}
 #meter.editing #settings{scroll-padding-top:40px}
 #meter.editing footer{font-size:min(1em,14px)}
 #meter.fitActive #content{display:flex;flex-direction:column;overflow:hidden}
-#list.fitting{min-height:0;flex:1 1 0px;grid-auto-rows:minmax(0,1fr);overflow:hidden;gap:var(--fitGap);font-size:var(--fitText)}
+#list.fitting{min-height:0;flex:1 1 0px;grid-auto-rows:minmax(0,var(--fitRow,1fr));align-content:start;overflow:hidden;gap:var(--fitGap);font-size:var(--fitText)}
 #list.fitting .row{height:100%;min-height:0;padding-block:0;align-content:center}
 #list.fitting.slim .line,#list.fitting.slim .sub,#list.fitting.single .compare{display:none}
 #list.fitting.slim .job{height:1.38em;width:1.38em}
@@ -883,7 +883,9 @@ body.detached.transparent{background:transparent}
           <label><span>Scale</span><output for="scale" data-unit="%"></output><input id="scale" type="range" min="75" max="145" step="5"></label>
           <label><span>Row padding</span><output for="rowPad" data-unit=" px"></output><input id="rowPad" type="range" min="0" max="12" step="1"></label>
           <label><span>Bar spacing</span><output for="gap" data-unit=" px"></output><input id="gap" type="range" min="0" max="12" step="1"></label>
-          <label><span>Fit all bars to window<small>Rows share the available height. Lock position in ACT, then drag a meter corner to resize. Double-click to fill the overlay.</small></span><input id="fitBars" type="checkbox"></label>
+          <label><span>Fit all bars to window<small>Bars shrink to fit everyone. Unlock in ACT to drag corners.</small></span><input id="fitBars" type="checkbox"></label>
+          <label><span>Bar sizing</span><select id="fitMode"><option value="cap">Max height</option><option value="fill">Fill window</option></select></label>
+          <label><span>Max bar height</span><output for="barCap" data-unit=" px"></output><input id="barCap" type="range" min="24" max="160" step="1"></label>
           <label><span>Visible bar rows</span><output for="rows" data-unit=""></output><input id="rows" type="range" min="0" max="24" step="1"></label>
           <label>Text size<select id="size"><option value="13">Small</option><option value="15">Normal</option><option value="17">Large</option><option value="19">Extra large</option></select></label>
           <label>Typeface<select id="font"><option value="system">System</option><option value="sans">Sans serif</option><option value="mono">Monospace</option></select></label>
@@ -971,7 +973,7 @@ body.detached.transparent{background:transparent}
   <footer>
     <span id="status"></span>
     <select id="demoRoster" aria-label="Demo roster" title="Choose a demo roster" hidden>
-      <option value="8">8 players</option>
+      <option value="8">8 players</option><option value="1">Solo</option><option value="4">4 players</option>
       <option value="8lb">8 + Limit Break</option>
       <option value="10+">10 + NPCs</option>
       <option value="11+">11 + NPCs</option>
@@ -2382,6 +2384,7 @@ function windowControls(){
     lock.title=locked?'Unlock position':'Lock position';
     pass.title=through?'Restore clicks':'Click-through · Hold Ctrl+Shift to interact in ACT';
     meter.classList.toggle('fixed',locked);
+    if(locked)meter.dispatchEvent(new Event('lockSizing'));
     meter.classList.toggle('passing',through&&!native());
     // Keep the escape control reachable in the browser preview.
     for(const n of meter.querySelectorAll(':scope > :not(footer), footer button:not(#pass)'))
@@ -3508,7 +3511,7 @@ function setupStudio(){
   };
   // Only visual settings may travel with a look.
   const keys=[...Object.keys(studioDefaults),'personalTheme','iconBorder','borderScope','compact','opacity',
-    'size','font','scale','gap','rowPad','fitBars','rows','rounding','barOpacity','barMode','border',
+    'size','font','scale','gap','rowPad','fitBars','fitMode','barCap','rows','rounding','barOpacity','barMode','border',
     'accent','baseColor','ink','barColor','recordStyle','recordBorder','recordClear'];
   const starters=[
     {accent:'#96eaff',baseColor:'#101833',personalTheme:'stars',iconBorder:'orbit',myMark:'moon',
@@ -3646,7 +3649,7 @@ function setupBackdrop(){
 const {setupUpdates,syncUpdates,updateNotice}=(()=>{
 // Public metadata only. Never follow an API-provided URL or render release HTML.
 const desktopBuild=typeof document!=='undefined' && !!document.querySelector('meta[name="ag-desktop"]');
-const installedTag='v1.7.1';
+const installedTag='v1.7.2';
 const releasesHome='https://github.com/ToxicRayquaza/Aetherglass-Overlay/releases';
 const releasesAPI='https://api.github.com/repos/ToxicRayquaza/Aetherglass-Overlay/releases?per_page=100';
 const updatePeriod=6*3600000;
@@ -3849,7 +3852,7 @@ function setupUpdates(){
     setupWeb();
     $('installed').nextElementSibling.textContent='Hosted versions come from GitHub Pages. Checks share normal browser headers with GitHub. Combat data and FFLogs credentials stay off GitHub.';
   }
-  $('installed').textContent='Aetherglass 1.7.1 · '+installedTag;
+  $('installed').textContent='Aetherglass 1.7.2 · '+installedTag;
   try{
     const state=JSON.parse(localStorage.getItem(storageKey+'-updates'));
     if(releaseNumber(state?.skipTag))skipTag=state.skipTag;
@@ -3918,7 +3921,7 @@ const palettes={
   amber:['#ffd287','#251f1c','#fff8eb','#dc9746']
 };
 const defaults={...studioDefaults,autoUpdates:pagesMode,releaseTrack:'beta',
-  fitBars:true,deathBadges:true,customTitle:'',movement:false,downed:false,peakFlash:false,economy:false,
+  fitBars:true,fitMode:"cap",barCap:56,deathBadges:true,customTitle:'',movement:false,downed:false,peakFlash:false,economy:false,
   autoFade:false,idleTime:15,hoverAlpha:100,hideHead:false,hideClock:false,hideFoot:false,hideMetrics:false,
   cardMs:6200,countMs:1150,sprayMs:3000,
   myStat:false,myTrend:false,myGoal:false,goalRate:35000,myDelta:false,leaderGap:false,
@@ -4098,7 +4101,9 @@ function fitRows(){
   if(!list.classList.contains('fitting') || !n || list.hidden)return;
   const space=list.clientHeight/n;
   const gap=Math.min(opts.gap*opts.scale/100,space*.12);
-  const h=space-gap-2;
+  const row=Math.min(opts.fitMode==='cap'?opts.barCap:Infinity, (list.clientHeight-gap*(n-1))/n);
+  list.style.setProperty('--fitRow',Math.floor(row*64)/64+'px');
+  const h=row-2;
   const font=Math.min(opts.size*opts.scale/100,innerWidth*.05,list.clientWidth*.055);
   const extra=compareKeys().length?1.2:0;
   const padding=Math.min(opts.rowPad*opts.scale/100,h*.085);
@@ -4394,6 +4399,8 @@ function preview() {
   for(const button of $('personalTheme').children)
     button.setAttribute('aria-pressed',button.dataset.theme===opts.personalTheme);
   $('rows').closest('label').hidden=opts.fitBars;
+  $('fitMode').closest('label').hidden=!opts.fitBars;
+  $('barCap').closest('label').hidden=!opts.fitBars||opts.fitMode!=='cap';
   box.classList.toggle('ranked',opts.showRank);
   const me=(pinned||data.current)?.rows.find(isSelf);
   const jobs=[[me?.job||'SAM',opts.aliasText.trim()||(me?playerName(me):'Your character'),36490],
@@ -4706,6 +4713,13 @@ setupConnection();
     g.moved=true;
     frame.classList.add('sizing');
   }
+  frame.addEventListener('lockSizing',()=>finish({type:'blur'}));
+  window.aetherglassCorners=()=>{
+    if(gesture)finish({type:'blur'});
+    place(null);
+    frame.style.setProperty('--width','100vw');
+    frame.style.setProperty('--frameHeight','100vh');
+  };
   window.addEventListener('blur',finish);
   window.addEventListener('pointerup',finish,true);
   window.addEventListener('pointercancel',finish,true);
@@ -4715,9 +4729,9 @@ setupConnection();
     handle.setAttribute('aria-label',corner.toUpperCase()+' corner · Drag to resize. Double-click to reset.');
     if(handle!==grip)frame.append(handle);
     const west=corner.endsWith('w'), north=corner.startsWith('n');
-    handle.title='Lock position in ACT, then drag to resize. Double-click to reset.';
+    handle.title='Unlock in ACT and drag to resize.';
     handle.onpointerdown=e=>{
-      if(e.button!==0 || !e.isPrimary)return;
+      if(frame.classList.contains('fixed') || e.button!==0 || !e.isPrimary)return;
       if(gesture)finish({type:'blur'});
       handle.setPointerCapture(e.pointerId);
       gesture={id:e.pointerId,r:frame.getBoundingClientRect(),scale:opts.scale,west,north,x:e.clientX,y:e.clientY};
@@ -4731,9 +4745,9 @@ setupConnection();
       if(g.moved && !g.raf)g.raf=requestAnimationFrame(()=>drawSize(g));
     };
     handle.onlostpointercapture=finish;
-    handle.ondblclick=()=>{place(null);resize(0,0,100)};
+    handle.ondblclick=()=>{if(frame.classList.contains('fixed'))return;place(null);resize(0,0,100)};
     handle.onkeydown=e=>{
-      if(!e.key.startsWith('Arrow'))return;
+      if(frame.classList.contains('fixed') || !e.key.startsWith('Arrow'))return;
       e.preventDefault();
       const r=frame.getBoundingClientRect();
       const dx=Number(e.key==='ArrowRight')-Number(e.key==='ArrowLeft');
@@ -4943,7 +4957,7 @@ function sample(title,t,end,active=true) {
   let total=0, healed=0;
   const Combatant={};
   const choice=$('demoRoster').value;
-  const members=party.concat(allianceParty.slice(0,parseInt(choice,10)-8),choice.endsWith('+')?companions:[]);
+  const members=choice==="1"?[party[1]]:parseInt(choice,10)<8?party.slice(0,parseInt(choice,10)):party.concat(allianceParty.slice(0,parseInt(choice,10)-8),choice.endsWith('+')?companions:[]);
   if(choice==='8lb') members.push(['Limit Break','LB',7210]);
   members.forEach(([name,Job,base,hps=0,taken=2020,crit=28,ability='Burst'],i)=>{
     const wave=1+(.044*Math.sin(t/6+i*2.5)+.016*Math.cos(t/10-i))*Math.min(1,102/t);
@@ -4962,7 +4976,7 @@ function sample(title,t,end,active=true) {
       maxhit:ability+' · '+integer(Math.round(base*5.8))};
   });
   // Leave one player's HPS unavailable alongside two measured zeroes.
-  if(title===boss) {
+  if(title===boss && Combatant['Mira Vale']) {
     delete Combatant['Mira Vale'].enchps;
     delete Combatant['Mira Vale'].healed;
   }

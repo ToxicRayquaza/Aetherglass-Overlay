@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.7.2 — Bar sizing and unlocked corners
+
+- Under Settings → Appearance, enable Fit all bars to window. Choose Max height (56 px by default, adjustable from 24 to 160 px) or Fill window. Both modes shrink rows to fit larger groups.
+- Locking the overlay hides the grips and disables resizing. Unlock it and turn off click-through to resize. Try Solo and 4 players in the demo.
+- Hosted users can select Settings → Updates → Check now → Update now. For all four native corners, download AetherglassControls.cs from the 1.7.2 release, disable the previous copy in ACT, load the new file after OverlayPlugin and reload the meter. Keep only one copy enabled. Without it, use the bottom-right corner.
+- The 1.7 Windows FFLogs helper remains compatible. Its embedded localhost meter stays at 1.7. This patch includes the hosted meter and the local HTML/command-line edition. Live ACT corner behavior still needs confirmation.
+
 ## 1.7.1 — Hosted meter hotfix
 
 - Auto-fit distributes the available height evenly in older ACT browsers.

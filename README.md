@@ -1,4 +1,4 @@
-# Aetherglass 1.7
+# Aetherglass 1.7.2
 
 A customizable Final Fantasy XIV combat meter for ACT. View damage, healing, alliance rankings and raid tools. [Try the demo](https://toxicrayquaza.github.io/Aetherglass-Overlay/Demo.html) or [read the release history](CHANGELOG.md).
 
@@ -11,9 +11,11 @@ A customizable Final Fantasy XIV combat meter for ACT. View damage, healing, all
 
 ## Customize the meter
 
-Drag any corner inside the locked overlay to resize the meter. **Settings → Appearance** controls automatic bar fitting, local background images, header color and badges. Compare the sample bars as you edit. Save or switch looks in **Presets**. To display rankings, enable **Settings → Combat → Show FFLogs rank** after connecting the helper.
+Unlock the meter and disable click-through to resize it. OverlayPlugin supports the bottom-right corner by itself. Disable any older companion and load [AetherglassControls.cs from 1.7.2](https://github.com/ToxicRayquaza/Aetherglass-Overlay/releases/download/v1.7.2/AetherglassControls.cs) after OverlayPlugin and reload the meter for all four corners. Locking hides the grips. Choose Max height (56 px by default) or Fill window under Appearance with Fit all bars enabled. **Settings → Appearance** controls automatic bar fitting, local background images, header color and badges. Compare the sample bars as you edit. Save or switch looks in **Presets**. To display rankings, enable **Settings → Combat → Show FFLogs rank** after connecting the helper.
 
 ## Optional FFLogs desktop helper
+
+The hosted meter works with the existing 1.7 helper. Use the companion linked above for four-corner resizing. The helper’s built-in localhost page remains at 1.7.
 
 Download [Aetherglass 1.7 for Windows x64](https://github.com/ToxicRayquaza/Aetherglass-Overlay/releases/download/v1.7.0/Aetherglass-v1.7.0-Windows-x64.zip) and [SHA256SUMS.txt](https://github.com/ToxicRayquaza/Aetherglass-Overlay/releases/tag/v1.7.0). Compare the ZIP with `Get-FileHash .\Aetherglass-v1.7.0-Windows-x64.zip` in PowerShell before extracting. The EXE is unsigned. Keep Windows protection enabled.
 

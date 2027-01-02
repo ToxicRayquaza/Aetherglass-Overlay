@@ -56,6 +56,13 @@ namespace RainbowMage.OverlayPlugin {
             if (SendMessage!=null) SendMessage(this,new Args{Target="Aetherglass.Controls.v1", Message=action});
         }
         public static void Main() {
+            int[] expected = {13,14,16,17};
+            for(int i=0;i<4;i++) {
+                int x=i%2==0?4:590, y=i<2?4:330;
+                if(AetherglassControls.HitCorner(x,y,599,338,false)!=expected[i] ||
+                   AetherglassControls.HitCorner(x,y,599,338,true)!=0)throw new Exception("Corner");
+            }
+            if(AetherglassControls.HitCorner(300,4,599,338,false)!=0)throw new Exception("Header");
             var bridge=new AetherglassControls();
             var tab=new TabPage();
             bridge.InitPlugin(tab,new Label());

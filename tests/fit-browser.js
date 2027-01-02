@@ -28,6 +28,9 @@ const {pathToFileURL}=require('node:url');
   assert.equal(await p.locator('#width').count(),0);
   await p.setViewportSize({width:1360,height:910});
   assert.equal((await box()).width,1360);
+  assert.equal(await p.locator('.resizeGrip:visible').count(),0);
+  await p.evaluate(()=>document.dispatchEvent(new CustomEvent('onOverlayStateUpdate',{detail:{isLocked:false}})));
+  assert.equal(await p.locator('.resizeGrip:visible').count(),4);
   for(const c of ['nw','se','sw','ne']){
     const before=await box(),h=await p.locator('[data-corner='+c+']').boundingBox();
     const x=c.endsWith('e')?1:-1,y=c.startsWith('s')?1:-1;
@@ -45,6 +48,21 @@ const {pathToFileURL}=require('node:url');
   assert.deepEqual(await box(),saved);
   await p.dblclick('[data-corner=se]',{position:{x:14,y:14}});
   assert.deepEqual(await box(),{x:0,y:0,width:1360,height:910});
+  await p.setViewportSize({width:599,height:338});
+  await p.evaluate(()=>window.__OverlayCallback({type:'CombatData',isActive:'true',Encounter:{title:'Dummy',duration:'00:23'},Combatant:{YOU:{Job:'WAR',encdps:'42700'}}}));
+  const rowHeight=async()=> (await p.locator('#list .row').first().boundingBox()).height;
+  const change=async(id,value)=>p.evaluate(([id,value])=>{
+    const node=document.getElementById(id);node.value=value;node.dispatchEvent(new Event('input',{bubbles:true}));
+  },[id,value]);
+  await p.waitForTimeout(200);
+  assert.equal(await p.locator('#list .row').count(),1);
+  console.log('solo default',await rowHeight());
+  assert.equal(await rowHeight(),56);
+  await change('fitMode','fill');
+  console.log('fill',await rowHeight());
+  assert(await rowHeight()>180);
+  await change('fitMode','cap');await change('barCap','42');
+  assert.equal(await rowHeight(),42);
   console.log('PASS locked ACT simulation, full-height rows without :has(), all four corners above 900px');
  }finally{await b.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

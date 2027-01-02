@@ -188,7 +188,7 @@ public sealed class AetherglassControls : IActPluginV1
         try {
             if ((string)Read(message, "Target") != "Aetherglass.Controls.v1") return;
             string command = (string)Read(message, "Message");
-            if (command != "loaded" && command != "lock" && command != "unlock" && command != "pass" && command != "interact") return;
+            if (command != "corners" && command != "loaded" && command != "lock" && command != "unlock" && command != "pass" && command != "interact") return;
             FieldInfo field = sender.GetType().GetField("receiver", BindingFlags.Instance | BindingFlags.NonPublic);
             if (field == null) return;
             object meter = field.GetValue(sender);
@@ -217,6 +217,12 @@ public sealed class AetherglassControls : IActPluginV1
             return;
         }
         if (!local && !helper && !pages) return;
+        if (command == "corners") {
+#if !AG_HARNESS
+            AttachCorners(meter, config);
+#endif
+            return;
+        }
         bool locking = command == "lock" || command == "unlock";
         string property = locking ? "IsLocked" : "IsClickThru";
         if (!locking && lastMeter != null) Override(false);
@@ -241,10 +247,71 @@ public sealed class AetherglassControls : IActPluginV1
         status.Text = pass ? "Click-through enabled. Use Restore meter clicks to interact." : "Aetherglass controls active";
     }
 
+    // Same Windows hit codes used by OverlayPlugin for its native SE grip.
+    internal static int HitCorner(int x, int y, int width, int height, bool locked)
+    {
+        if (locked || x < 0 || y < 0 || x >= width || y >= height) return 0;
+        if (y < 21) return x < 21 ? 13 : x >= width-21 ? 14 : 0;
+        if (y >= height-21) return x < 21 ? 16 : x >= width-21 ? 17 : 0;
+        return 0;
+    }
+
+#if !AG_HARNESS
+    private readonly System.Collections.Generic.List<CornerWindow> corners =
+        new System.Collections.Generic.List<CornerWindow>();
+
+    private sealed class CornerWindow : NativeWindow
+    {
+        private readonly Form form;
+        private readonly object config;
+        private readonly string url;
+
+        public CornerWindow(Form window, object settings)
+        {
+            form = window;
+            config = settings;
+            url = (string)Read(config, "Url");
+            AssignHandle(form.Handle);
+        }
+
+        protected override void WndProc(ref Message message)
+        {
+            base.WndProc(ref message);
+            if (message.Msg != 0x84 || message.Result != (IntPtr)1) return; // WM_NCHITTEST, HTCLIENT
+            try {
+                long packed = message.LParam.ToInt64();
+                var point = form.PointToClient(new System.Drawing.Point(
+                    unchecked((short)packed), unchecked((short)(packed >> 16))));
+                int hit = HitCorner(point.X, point.Y, form.ClientSize.Width, form.ClientSize.Height, false);
+                if (hit != 0 && url == (string)Read(config, "Url") &&
+                    !(bool)Read(config, "IsLocked") && !(bool)Read(form, "Locked") &&
+                    !(bool)Read(config, "IsClickThru")) message.Result = (IntPtr)hit;
+            } catch (Exception) { /* Leave the original window result on teardown. */ }
+        }
+    }
+
+    private void AttachCorners(object meter, object config)
+    {
+        Form form = Read(meter, "Overlay") as Form;
+        if (form == null || form.IsDisposed || !form.IsHandleCreated || form.InvokeRequired) return;
+        for (int i=corners.Count-1; i>=0; --i) {
+            if (corners[i].Handle == form.Handle) corners[i].ReleaseHandle();
+            if (corners[i].Handle == IntPtr.Zero) corners.RemoveAt(i);
+        }
+        corners.Add(new CornerWindow(form, config));
+        meter.GetType().GetMethod("ExecuteScript").Invoke(meter, new object[] {
+            "window.aetherglassCorners && window.aetherglassCorners()" });
+    }
+#endif
+
     public void DeInitPlugin()
     {
         if (signal != null && handler != null) signal.RemoveEventHandler(null, handler);
         handler = null;
+#if !AG_HARNESS
+        foreach (var corner in corners) if (corner.Handle != IntPtr.Zero) corner.ReleaseHandle();
+        corners.Clear();
+#endif
         if (overrideTimer != null) overrideTimer.Dispose();
         try { Override(false); } catch (Exception) {}
         lastMeter = null;

@@ -67,7 +67,7 @@ function setupStudio(){
   };
   // Only visual settings may travel with a look.
   const keys=[...Object.keys(studioDefaults),'personalTheme','iconBorder','borderScope','compact','opacity',
-    'size','font','scale','gap','rowPad','fitBars','rows','rounding','barOpacity','barMode','border',
+    'size','font','scale','gap','rowPad','fitBars','fitMode','barCap','rows','rounding','barOpacity','barMode','border',
     'accent','baseColor','ink','barColor','recordStyle','recordBorder','recordClear'];
   const starters=[
     {accent:'#96eaff',baseColor:'#101833',personalTheme:'stars',iconBorder:'orbit',myMark:'moon',

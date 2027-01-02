@@ -12,6 +12,9 @@ function attach() {
   document.body.classList.remove('browserMeter');
   try {
     api.callHandler(subscribe,()=>{});
+    if(api.sendMessage){
+      try{Promise.resolve(api.sendMessage('Aetherglass.Controls.v1','corners')).catch(()=>{})}catch{}
+    }
     if((pagesMode||location.origin==='http://127.0.0.1:17362') && api.sendMessage){
       let attempts=0,ack=false;
       window.aetherglassLaunch=state=>{

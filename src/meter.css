@@ -494,7 +494,7 @@ body.detached.transparent{background:transparent}
 #meter:not(.folded){height:var(--frameHeight,100vh)}
 #meter:not(.folded) #content,#meter.editing #panel,#meter.editing #settings{flex:1 1 auto}
 .resizeGrip{position:absolute;right:0;bottom:0;width:15px;height:15px;cursor:nwse-resize;touch-action:none;background:repeating-linear-gradient(135deg,transparent 0 3px,var(--ice) 3px 4px);clip-path:polygon(100% 0,100% 100%,0 100%)}
-.passing .resizeGrip,.folded .resizeGrip{display:none}
+.fixed .resizeGrip,.passing .resizeGrip,.folded .resizeGrip{display:none}
 .choices,.hintBox{position:fixed;z-index:1000;padding:4px;background:#101928;color:#eff6ff;border:1px solid #7293b4;border-radius:6px;box-shadow:0 3px 10px #0007;font:13px/1.35 system-ui}
 .hintBox{pointer-events:none;max-width:min(240px,95vw);padding:5px 9px}
 .choices{overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
@@ -544,7 +544,7 @@ body.detached.transparent{background:transparent}
 #meter.editing #settings{scroll-padding-top:40px}
 #meter.editing footer{font-size:min(1em,14px)}
 #meter.fitActive #content{display:flex;flex-direction:column;overflow:hidden}
-#list.fitting{min-height:0;flex:1 1 0px;grid-auto-rows:minmax(0,1fr);overflow:hidden;gap:var(--fitGap);font-size:var(--fitText)}
+#list.fitting{min-height:0;flex:1 1 0px;grid-auto-rows:minmax(0,var(--fitRow,1fr));align-content:start;overflow:hidden;gap:var(--fitGap);font-size:var(--fitText)}
 #list.fitting .row{height:100%;min-height:0;padding-block:0;align-content:center}
 #list.fitting.slim .line,#list.fitting.slim .sub,#list.fitting.single .compare{display:none}
 #list.fitting.slim .job{height:1.38em;width:1.38em}

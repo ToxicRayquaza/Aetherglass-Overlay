@@ -145,6 +145,7 @@ function windowControls(){
     lock.title=locked?'Unlock position':'Lock position';
     pass.title=through?'Restore clicks':'Click-through · Hold Ctrl+Shift to interact in ACT';
     meter.classList.toggle('fixed',locked);
+    if(locked)meter.dispatchEvent(new Event('lockSizing'));
     meter.classList.toggle('passing',through&&!native());
     // Keep the escape control reachable in the browser preview.
     for(const n of meter.querySelectorAll(':scope > :not(footer), footer button:not(#pass)'))

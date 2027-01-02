@@ -12,7 +12,7 @@ const palettes={
   amber:['#ffd287','#251f1c','#fff8eb','#dc9746']
 };
 const defaults={...studioDefaults,autoUpdates:pagesMode,releaseTrack:'beta',
-  fitBars:true,deathBadges:true,customTitle:'',movement:false,downed:false,peakFlash:false,economy:false,
+  fitBars:true,fitMode:"cap",barCap:56,deathBadges:true,customTitle:'',movement:false,downed:false,peakFlash:false,economy:false,
   autoFade:false,idleTime:15,hoverAlpha:100,hideHead:false,hideClock:false,hideFoot:false,hideMetrics:false,
   cardMs:6200,countMs:1150,sprayMs:3000,
   myStat:false,myTrend:false,myGoal:false,goalRate:35000,myDelta:false,leaderGap:false,
@@ -192,7 +192,9 @@ function fitRows(){
   if(!list.classList.contains('fitting') || !n || list.hidden)return;
   const space=list.clientHeight/n;
   const gap=Math.min(opts.gap*opts.scale/100,space*.12);
-  const h=space-gap-2;
+  const row=Math.min(opts.fitMode==='cap'?opts.barCap:Infinity, (list.clientHeight-gap*(n-1))/n);
+  list.style.setProperty('--fitRow',Math.floor(row*64)/64+'px');
+  const h=row-2;
   const font=Math.min(opts.size*opts.scale/100,innerWidth*.05,list.clientWidth*.055);
   const extra=compareKeys().length?1.2:0;
   const padding=Math.min(opts.rowPad*opts.scale/100,h*.085);
@@ -488,6 +490,8 @@ function preview() {
   for(const button of $('personalTheme').children)
     button.setAttribute('aria-pressed',button.dataset.theme===opts.personalTheme);
   $('rows').closest('label').hidden=opts.fitBars;
+  $('fitMode').closest('label').hidden=!opts.fitBars;
+  $('barCap').closest('label').hidden=!opts.fitBars||opts.fitMode!=='cap';
   box.classList.toggle('ranked',opts.showRank);
   const me=(pinned||data.current)?.rows.find(isSelf);
   const jobs=[[me?.job||'SAM',opts.aliasText.trim()||(me?playerName(me):'Your character'),36490],
@@ -800,6 +804,13 @@ setupConnection();
     g.moved=true;
     frame.classList.add('sizing');
   }
+  frame.addEventListener('lockSizing',()=>finish({type:'blur'}));
+  window.aetherglassCorners=()=>{
+    if(gesture)finish({type:'blur'});
+    place(null);
+    frame.style.setProperty('--width','100vw');
+    frame.style.setProperty('--frameHeight','100vh');
+  };
   window.addEventListener('blur',finish);
   window.addEventListener('pointerup',finish,true);
   window.addEventListener('pointercancel',finish,true);
@@ -809,9 +820,9 @@ setupConnection();
     handle.setAttribute('aria-label',corner.toUpperCase()+' corner · Drag to resize. Double-click to reset.');
     if(handle!==grip)frame.append(handle);
     const west=corner.endsWith('w'), north=corner.startsWith('n');
-    handle.title='Lock position in ACT, then drag to resize. Double-click to reset.';
+    handle.title='Unlock in ACT and drag to resize.';
     handle.onpointerdown=e=>{
-      if(e.button!==0 || !e.isPrimary)return;
+      if(frame.classList.contains('fixed') || e.button!==0 || !e.isPrimary)return;
       if(gesture)finish({type:'blur'});
       handle.setPointerCapture(e.pointerId);
       gesture={id:e.pointerId,r:frame.getBoundingClientRect(),scale:opts.scale,west,north,x:e.clientX,y:e.clientY};
@@ -825,9 +836,9 @@ setupConnection();
       if(g.moved && !g.raf)g.raf=requestAnimationFrame(()=>drawSize(g));
     };
     handle.onlostpointercapture=finish;
-    handle.ondblclick=()=>{place(null);resize(0,0,100)};
+    handle.ondblclick=()=>{if(frame.classList.contains('fixed'))return;place(null);resize(0,0,100)};
     handle.onkeydown=e=>{
-      if(!e.key.startsWith('Arrow'))return;
+      if(frame.classList.contains('fixed') || !e.key.startsWith('Arrow'))return;
       e.preventDefault();
       const r=frame.getBoundingClientRect();
       const dx=Number(e.key==='ArrowRight')-Number(e.key==='ArrowLeft');

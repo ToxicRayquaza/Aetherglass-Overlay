@@ -36,7 +36,7 @@ function sample(title,t,end,active=true) {
   let total=0, healed=0;
   const Combatant={};
   const choice=$('demoRoster').value;
-  const members=party.concat(allianceParty.slice(0,parseInt(choice,10)-8),choice.endsWith('+')?companions:[]);
+  const members=choice==="1"?[party[1]]:parseInt(choice,10)<8?party.slice(0,parseInt(choice,10)):party.concat(allianceParty.slice(0,parseInt(choice,10)-8),choice.endsWith('+')?companions:[]);
   if(choice==='8lb') members.push(['Limit Break','LB',7210]);
   members.forEach(([name,Job,base,hps=0,taken=2020,crit=28,ability='Burst'],i)=>{
     const wave=1+(.044*Math.sin(t/6+i*2.5)+.016*Math.cos(t/10-i))*Math.min(1,102/t);
@@ -55,7 +55,7 @@ function sample(title,t,end,active=true) {
       maxhit:ability+' · '+integer(Math.round(base*5.8))};
   });
   // Leave one player's HPS unavailable alongside two measured zeroes.
-  if(title===boss) {
+  if(title===boss && Combatant['Mira Vale']) {
     delete Combatant['Mira Vale'].enchps;
     delete Combatant['Mira Vale'].healed;
   }
