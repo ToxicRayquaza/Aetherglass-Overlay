@@ -28,6 +28,9 @@ const verify=packet=>{
     await p.goto(url('Demo'));
     assert.equal(await p.locator('#list .row').count(),8);
     const ranks=()=>p.locator('#list .row .rank:visible').allInnerTexts();
+    const enableRanks=async()=>{await p.click('#prefs');await p.click('#combatTab');await p.check('#showRank');await p.click('#back')};
+    assert.deepEqual(await ranks(),[]);
+    await enableRanks();
     assert.deepEqual(await ranks(),['#146','#12','N/A','#1927','#73','#510','#8','#254']);
     await p.click('#prefs');
     await p.uncheck('#showRank');
@@ -103,6 +106,7 @@ const verify=packet=>{
     }
     console.log('PASS demo, trends, metrics, history, preferences, compact view and sizing');
     await p.goto(url('Aetherglass'));
+    await enableRanks();
     assert.equal(await text('#status'),'WAITING');
     assert.equal(await text('#timer'),'00:00');
     assert.equal(await p.locator('#list .row').count(),0);
@@ -160,6 +164,7 @@ const verify=packet=>{
     helper.listen(0,'127.0.0.1');
     await once(helper,'listening');
     await p.goto('http://127.0.0.1:'+helper.address().port+'/Aetherglass.html');
+    await enableRanks();
     await p.evaluate(()=>{window.OverlayPluginApi={ready:true,callHandler:q=>window.request=JSON.parse(q)}});
     await p.waitForFunction(()=>window.request);
     await send({type:'ChangePrimaryPlayer',charName:'Local Player'});
@@ -254,6 +259,7 @@ const verify=packet=>{
     await once(helper,'listening');
     await p.setViewportSize({width:460,height:560});
     await p.goto('http://127.0.0.1:'+helper.address().port+'/Aetherglass.html');
+    await enableRanks();
     await p.click('#prefs');
     await p.click('#logsTab');
     await p.click('#verifyLogs');
@@ -308,6 +314,7 @@ const verify=packet=>{
     await p.setViewportSize({width:460,height:620});
     await p.click('#prefs');
     await p.click('#defaults');
+    await p.click('#combatTab');await p.check('#showRank');
     await p.click('#back');
     await p.click('#pause');
     await p.click('[data-metric=rdps]');
@@ -318,8 +325,9 @@ const verify=packet=>{
     await p.uncheck('#showNdps');
     assert(!await p.isVisible('[data-metric=rdps]'));
     assert.equal(await p.getAttribute('[data-metric=dps]','aria-pressed'),'true');
-    await p.click('#styleTab');
+    await p.click('#presetTab');
     await p.click('[data-palette=rose]');
+    await p.click('#styleTab');await p.uncheck('#fitBars');
     await p.selectOption('#barMode','role');
     await p.selectOption('#font','mono');
     for(const [id,value] of Object.entries({scale:125,opacity:40,width:320,rows:3,gap:8,rowPad:7,barOpacity:70})){

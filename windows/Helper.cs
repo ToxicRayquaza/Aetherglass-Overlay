@@ -8,7 +8,7 @@ using System.Text;
 using System.Windows.Forms;
 using System.Reflection;
 
-[assembly: AssemblyVersion("1.6.0.0")]
+[assembly: AssemblyVersion("1.7.0.0")]
 [assembly: AssemblyProduct("Aetherglass Helper")]
 sealed class Helper : Form {
     static readonly Color Ink=Color.FromArgb(15,23,37), PanelColor=Color.FromArgb(25,37,55),
@@ -118,7 +118,7 @@ sealed class Helper : Form {
         FormBorderStyle=FormBorderStyle.FixedSingle;MaximizeBox=false;StartPosition=FormStartPosition.CenterScreen;
         L("Aetherglass",72,10,310,38,19,Color.White,true);
         L("FFLOGS   /   DESKTOP HELPER",75,45,335,24,9,Gold,true);
-        L("1.6",420,26,100,26,9,Muted,true);
+        L("1.7",420,26,100,26,9,Muted,true);
         L("LOCAL HELPER",30,94,154,23,9,Muted,true);
         L("FFLOGS API",200,94,150,23,9,Muted,true);
         L("HOSTED METER",355,94,158,23,9,Muted,true);

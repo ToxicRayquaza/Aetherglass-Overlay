@@ -55,3 +55,11 @@
 #meter.idleFade:has(#updateNotice:not([hidden])){opacity:1;transition:none}
 #releaseLink{text-align:center;text-decoration:none}
 #checkResult{overflow-wrap:anywhere}
+
+#meter[data-panel-art=photo]{--pattern:var(--photo,none) center / cover no-repeat}
+#meter[data-panel-art=photo]::before{opacity:calc(var(--opacity)*var(--photo-strength,.45))}
+.photoTools{display:flex;gap:.55em;align-items:center;margin:.55em 0;flex-wrap:wrap}
+.photoTools span{margin-right:auto}
+.photoTools button:not(.colorChip){padding:.38em .65em;background:#101925bb;border:1px solid #ffffff36;border-radius:.4em;color:var(--ice)}
+.photoTools button:disabled{opacity:.48;cursor:default}
+.photoTools button:enabled:hover{border-color:var(--ice)}

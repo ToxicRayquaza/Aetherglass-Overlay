@@ -23,7 +23,7 @@ for i,(name,path) in enumerate(resources.items()):
     manifest.append(name+'|'+digest(raw))
     args.append('-resource:'+str(packed)+','+name)
 payload=runtime/'Payload.cs'
-payload.write_text('static class Payload { public const string Version="160-'+digest(str(manifest).encode())[:16]+'"; public static readonly string[] Files={"'+'","'.join(manifest)+'"}; }')
+payload.write_text('static class Payload { public const string Version="170-'+digest(str(manifest).encode())[:16]+'"; public static readonly string[] Files={"'+'","'.join(manifest)+'"}; }')
 compiler=Path(os.environ['WINDIR'])/'Microsoft.NET'/'Framework64'/'v4.0.30319'/'csc.exe'
 common=[str(compiler),'-nologo','-codepage:65001','-target:winexe','-platform:x64','-optimize+','-r:System.Windows.Forms.dll','-r:System.Drawing.dll','-r:System.Security.dll','windows/Helper.cs',str(payload)]
 subprocess.run(common[:1]+['-out:'+str(out/'AetherglassHelper.exe')]+common[1:]+args,check=True)

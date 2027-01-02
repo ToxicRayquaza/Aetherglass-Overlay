@@ -71,6 +71,8 @@ const pageURL=name=>pathToFileURL(process.cwd()+'/'+name+'.html').href;
     await grid(24,24);
     await roster('10+');
     await grid(10,10);
+    assert.ok(await page.evaluate(()=>$('list').scrollHeight<=$('list').clientHeight+1));
+    await page.evaluate(()=>{opts.fitBars=false;applySettings(true)});
     assert.ok(await page.evaluate(()=>$('list').scrollHeight>$('list').clientHeight));
     await page.reload();
     await roster('24+');

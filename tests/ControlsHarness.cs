@@ -84,7 +84,7 @@ namespace RainbowMage.OverlayPlugin {
             config.Url="https://example.org/Aetherglass.html";
             api.Send("loaded");
             if(bridge.TestStarts!=0)throw new Exception("Untrusted source");
-            config.Url="https://toxicrayquaza.github.io/Aetherglass-Overlay/versions/v1.6.0/Aetherglass.html";
+            config.Url="https://toxicrayquaza.github.io/Aetherglass-Overlay/versions/v1.7.0/Aetherglass.html";
             api.Send("loaded");
             api.Send("loaded");
             if(bridge.TestStarts!=1)throw new Exception("Start once");

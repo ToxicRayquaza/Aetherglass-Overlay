@@ -87,17 +87,24 @@ function receiveRecords() {
 function draggable(handle,box,key,blocked) {
   let point,drag;
   try {point=JSON.parse(localStorage.getItem(key))} catch {}
+  if(box.id==='meter'&&point)box.classList.add('placed');
   function move(x,y) {
     const left=Math.min(Math.max(0,innerWidth-box.offsetWidth),Math.max(0,x));
     const top=Math.min(Math.max(0,innerHeight-box.offsetHeight),Math.max(0,y));
     Object.assign(box.style,{position:'fixed',margin:'0',left:left+'px',top:top+'px'});
   }
   function restore(){
-    if(!box.hidden && Number.isFinite(point?.x)&&Number.isFinite(point?.y)) {
+    if(!box.classList.contains("sizing") && !box.hidden && Number.isFinite(point?.x)&&Number.isFinite(point?.y)) {
       move(point.x,point.y);
       return true;
     }
   }
+  box.addEventListener('framePosition',e=>{
+    point=e.detail;
+    if(!point)for(const name of ['position','margin','left','top'])box.style.removeProperty(name);
+    else restore();
+    try{if(point)localStorage.setItem(key,JSON.stringify(point));else localStorage.removeItem(key)}catch{}
+  });
   handle.addEventListener('pointerdown',e=>{
     if(e.button!==0 || e.target.closest('button') || blocked()) return;
     const r=box.getBoundingClientRect();
@@ -107,6 +114,7 @@ function draggable(handle,box,key,blocked) {
   });
   handle.addEventListener('pointermove',e=>{
     if(!drag || !handle.hasPointerCapture(e.pointerId) || blocked()) return;
+    if(box.id==='meter')box.classList.add('placed');
     point={x:e.clientX-drag.dx,y:e.clientY-drag.dy};
     restore();
   });

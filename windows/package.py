@@ -13,7 +13,7 @@ for folder in ['src','tests']:
 for name in ['Demo.html','Aetherglass.html','Records.html','Borders.html']:
     files['source/'+name]=Path(name)
 sums=[]
-out=Path('dist/Aetherglass-v1.6.0-Windows-x64.zip')
+out=Path('dist/Aetherglass-v1.7.0-Windows-x64.zip')
 with zipfile.ZipFile(out,'w',zipfile.ZIP_DEFLATED) as z:
     for key,f in files.items():
         data=f.read_bytes()

@@ -52,7 +52,7 @@ const url=file=>pathToFileURL(process.cwd()+'/'+file+'.html').href;
     await p.click('[data-theme=standard]');
     for(const key of keys){
       await p.click('[data-rim="'+key+'"]');
-      assert.equal(await p.locator('#sample .job').getAttribute('data-border'),key);
+      assert.equal(await p.locator('#sample .row:first-child .job').getAttribute('data-border'),key);
       assert.equal(await p.locator('#sample .fill .rim').count(),0);
     }
     await p.click('[data-rim=snow]');

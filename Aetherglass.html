@@ -190,10 +190,7 @@ input[type=range]{touch-action:none;cursor:pointer}
 #sample{background:#151c29;padding:.6em .1em .4em}
 #sample .row{box-shadow:0 0 0 1px #ffffff18}
 #meter.editing #settings{scrollbar-gutter:stable}
-@media(min-height:660px){
-  #settings #sample{position:sticky;top:var(--tabsHeight);z-index:1}
-  #meter.editing #settings:has(#styleTab[aria-selected=true]){scroll-padding-top:calc(var(--tabsHeight) + var(--previewHeight))}
-}
+
 @media(max-height:500px){.editing #summary,.editing #hp,.editing #heading{display:none}}
 @media(max-height:270px){.editing footer{display:none}}
 
@@ -223,7 +220,7 @@ input[type=range]{touch-action:none;cursor:pointer}
   #recordTitle{font-size:17px}
 }
 @media(prefers-reduced-motion:no-preference){
-  #recordWindow:not(.still) #recordCard{animation:arrive .36s cubic-bezier(.2,.85,.3,1.3)}
+  #recordWindow:not(.still):not(.commendation) #recordCard{animation:arrive .36s cubic-bezier(.2,.85,.3,1.3)}
   @keyframes arrive{from{opacity:0;transform:translateY(10px) scale(.88)}to{opacity:1;transform:none}}
 }
 
@@ -453,25 +450,32 @@ body.detached.transparent{background:transparent}
 .commendation .commendMark:before,.commendation .commendMark:after{content:"";height:1px;flex:1;background:linear-gradient(90deg,transparent,#ffe6aebd);box-shadow:0 1px 1px #16100b85}
 .commendation .commendMark:after{transform:rotate(180deg)}
 .commendation #recordCard .commendMark svg{display:block;width:28px;margin:0;color:#ffdf93;filter:none}
-.commendation #recordTitle,.commendation #recordValue{
-  font-family:"Segoe UI",Arial,sans-serif;color:#ffe2a7;letter-spacing:-.025em;
-  font-weight:700;paint-order:stroke fill;-webkit-text-stroke:3px #16151a;
+/* Keep the glyphs at their native size. Older ACT browsers paint strokes over the fill. */
+#recordWindow.commendation #recordCard{
+  container-type:inline-size;
+  text-shadow:-1px 0 #16151a,1px 0 #16151a,0 -1px #16151a,0 1px #16151a,0 2px 2px #08080c;
 }
-.commendation #recordTitle{font-size:min(10vw,36px);white-space:nowrap;transform:scaleX(.72);margin:0 0 4px}
-.commendation #recordScore,.commendation #recordResult,.commendation #recordFight{text-shadow:1px 1px 2px #121217,-1px -1px 2px #121217,0 1px 4px #000}
+.commendation #recordTitle,.commendation #recordValue{
+  font-family:"Segoe UI",Arial,sans-serif;color:#ffe2a7;font-weight:700;letter-spacing:normal;
+}
+.commendation #recordTitle{
+  font-size:min(8vw,29px);font-size:clamp(14px,8.5cqw,30px);
+  max-width:100%;margin:0 0 4px;
+}
 .commendation #recordScore{font-size:15px;color:#ffe9bc;white-space:nowrap}
-.commendation #recordValue{font-size:27px;color:#ffefc6}
+.commendation #recordValue{font-size:27px;font-size:clamp(17px,10cqw,27px);color:#ffefc6}
 .commendation #recordResult{gap:8px;color:#f5ede1;font-size:14px;font-weight:600;line-height:1.25}
 .commendation #recordGain{color:#ffdc88}
 .commendation #recordFight{order:1;max-width:92%;color:#eee7da;margin:6px 0 0}
 @media(max-height:230px){
-  .commendation #recordTitle{font-size:min(9vw,32px)}
+  .commendation #recordTitle{font-size:min(8vw,28px);font-size:clamp(14px,8.5cqw,28px)}
   .commendation #recordResult{margin-top:5px}
 }
 @media(max-height:144px){
   .commendation .commendMark{display:none}
-  .commendation #recordTitle{font-size:min(9vw,26px)}
-  .commendation #recordValue{font-size:21px}
+  .commendation #recordTitle{font-size:min(8vw,22px);font-size:clamp(14px,8.5cqw,22px)}
+  .commendation #recordValue{font-size:min(10vw,21px)}
+  .commendation #recordResult{font-size:12px;row-gap:1px;margin-top:2px}
 }
 @media(max-height:325px){
   body:not(.recipient) .commendation .commendMark{display:none}
@@ -532,6 +536,80 @@ body.detached.transparent{background:transparent}
 #settings #verifyHint,#settings #autoHint{display:block;padding:.15em .2em .55em;line-height:1.4}
 #settings #verifyHint:empty{display:none}
 
+#meter:not(.editing) #sample,.folded #sample{display:none}
+.editing #sample{flex:none;display:grid;gap:min(3px,var(--gap));background:transparent;padding:9px 1px 4px;font-size:min(calc(var(--text)*.87),16px,4cqw)}
+#sample .row{padding-block:min(calc(var(--pad)*.45),3px);min-height:1.75em}
+#sample .job{width:1.5em;height:1.5em}
+#sample .score{font-weight:700}
+#tabs{font-size:min(14px,3cqw);gap:1px}
+#tabs button{flex:1 0 auto;padding:.68em 0}
+#settings #aliasText{background:#101925;border:1px solid #ffffff36;border-radius:.3em;padding:.35em .5em;width:48%;min-width:0}
+#settings #appearance select{max-width:52%;min-width:0}
+#meter.editing #summary,#meter.editing #hp{display:none}
+#meter.editing .panelHead{flex:none}
+#meter.editing #panel{overflow:hidden}
+#meter.editing #settings{scroll-padding-top:40px}
+#meter.editing footer{font-size:min(1em,14px)}
+#meter:not(.folded):has(#list.fitting:not([hidden])) #content{display:flex;flex-direction:column;overflow:hidden}
+#list.fitting{min-height:0;flex:1;grid-auto-rows:minmax(0,1fr);overflow:hidden;gap:var(--fitGap);font-size:var(--fitText)}
+#list.fitting .row{height:100%;min-height:0;padding-block:0;align-content:center}
+#list.fitting.slim .line,#list.fitting.slim .sub,#list.fitting.single .compare{display:none}
+#list.fitting.slim .job{height:1.38em;width:1.38em}
+.name .lossCount{display:inline-flex;align-items:center;gap:.12em;font-size:.81em;color:#ffe2d6;flex:none;line-height:1.2}
+.lossCount svg{width:1.02em;height:1.02em;filter:drop-shadow(0 1px 1px #0008)}
+.resizeGrip{width:17px;height:17px;z-index:5;opacity:.55}
+.resizeGrip:hover,.resizeGrip:focus-visible,.sizing .resizeGrip{opacity:1}
+.resizeGrip[data-corner^=n]{bottom:auto;top:0}
+.resizeGrip[data-corner$=w]{right:auto;left:0}
+.resizeGrip[data-corner=nw]{transform:rotate(180deg)}
+.resizeGrip[data-corner=ne]{transform:rotate(-90deg);cursor:nesw-resize}
+.resizeGrip[data-corner=sw]{transform:rotate(90deg);cursor:nesw-resize}
+.demo #meter.sizing,.demo #meter.placed{max-height:100vh}
+.sizing{user-select:none}
+@container (width < 375px){
+  #tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));font-size:12px}
+  #tabs button{padding:4px 0}
+  #meter.editing #settings{scroll-padding-top:55px}
+}
+#meter{container-name:meter;container-type:size}
+#meter.placed{max-height:100vh}
+#list.fitting .row .identity{min-width:0}
+#meter:not(.folded):has(#list.fitting:not([hidden])) #source{flex:none}
+#meter.editing #sample .name{overflow:hidden}
+@container meter (height < 475px){
+  #meter:not(.folded):has(#list.fitting:not([hidden]) .row:nth-child(9)) #raidHud{max-height:12cqh;overflow:auto}
+}
+#meter.folded{container-type:inline-size}
+@container meter (height < 540px){
+  .editing #heading{display:none}
+  .editing #sample{font-size:11px;gap:1px;padding-block:6px 1px}
+  #meter.editing #sample .row{padding-block:0}
+  #tabs button{padding-block:6px}
+}
+@container meter (height < 390px){
+  #meter:not(.folded) #heading{padding-block:4px}
+  .editing footer,#meter:not(.folded):has(#list.fitting:not([hidden]) .row:nth-child(6)) :is(#heading,#summary,#hp){display:none}
+  #meter.editing #sample{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #meter.editing #sample .rank{display:none}
+  .editing #sample .row{grid-template-columns:2em minmax(0,1fr) auto}
+  #meter.editing.noIcons #sample .row{grid-template-columns:minmax(0,1fr) auto}
+}
+
+#meter .name em.flake{display:inline-flex;padding:.08em .22em}
+.flake svg{width:1.22em;height:1.22em}
+#meter.editing #sample .row{background-color:#ffffff09}
+#meter.editing #sample .self{box-shadow:inset 2px 0 var(--ice)}
+
+/* Preserve name and score space in short, crowded bar layouts. */
+@container meter (height < 500px){
+  #meter:has(#list.fitting:not([hidden]) .row:nth-child(9)):not(.folded) #heading{padding-block:3px;font-size:12px}
+  #meter:has(#list.fitting:not([hidden]) .row:nth-child(9)) #hp{height:18px;font-size:11px}
+  #meter:has(#list.fitting:not([hidden]) .row:nth-child(9)) #summary{min-height:1.9em;font-size:11px}
+  #meter:has(#list.fitting:not([hidden]) .row:nth-child(9)) footer{font-size:12px;padding-block:3px;gap:3px}
+  #meter:has(#list.fitting:not([hidden]) .row:nth-child(9)) .tools svg{width:16px;height:16px}
+  #meter:has(#list.fitting:not([hidden]) .row:nth-child(9)) #metrics button{font-size:11px}
+}
+
 #studio{margin:.5em 0;border:1px solid #ffffff22;border-radius:.55em;background:#0b122055;padding:0 .55em}
 #studio[open]{padding-bottom:.7em}
 #studio summary{padding:.75em .2em;color:var(--ice);font-weight:600;cursor:pointer}
@@ -589,10 +667,19 @@ body.detached.transparent{background:transparent}
 #meter.idleFade:has(#updateNotice:not([hidden])){opacity:1;transition:none}
 #releaseLink{text-align:center;text-decoration:none}
 #checkResult{overflow-wrap:anywhere}
+
+#meter[data-panel-art=photo]{--pattern:var(--photo,none) center / cover no-repeat}
+#meter[data-panel-art=photo]::before{opacity:calc(var(--opacity)*var(--photo-strength,.45))}
+.photoTools{display:flex;gap:.55em;align-items:center;margin:.55em 0;flex-wrap:wrap}
+.photoTools span{margin-right:auto}
+.photoTools button:not(.colorChip){padding:.38em .65em;background:#101925bb;border:1px solid #ffffff36;border-radius:.4em;color:var(--ice)}
+.photoTools button:disabled{opacity:.48;cursor:default}
+.photoTools button:enabled:hover{border-color:var(--ice)}
 </style>
 </head>
 <body>
 <main id="meter" aria-label="Aetherglass combat meter">
+  <div id="sample" aria-label="Bar preview"></div>
   <header id="heading">
     <span class="flourish"></span><h1 id="title">Aetherglass</h1><time id="timer">00:00</time><span class="flourish"></span>
   </header>
@@ -615,6 +702,7 @@ body.detached.transparent{background:transparent}
         <div id="tabs" role="tablist" aria-label="Settings categories">
           <button id="combatTab" role="tab" aria-controls="combat" aria-selected="true">Combat</button>
           <button id="styleTab" role="tab" aria-controls="appearance" aria-selected="false" tabindex="-1">Appearance</button>
+          <button id="presetTab" role="tab" aria-controls="studio" aria-selected="false" tabindex="-1">Presets</button>
           <button id="logsTab" role="tab" aria-controls="logs" aria-selected="false" tabindex="-1">FFLogs</button>
           <button id="raidTab" role="tab" aria-controls="raid" aria-selected="false" tabindex="-1">Raid</button>
           <button id="updateTab" role="tab" aria-controls="updates" aria-selected="false" tabindex="-1">Updates</button>
@@ -715,6 +803,7 @@ body.detached.transparent{background:transparent}
           <h2>Quality of life</h2>
           <label>Custom title<input id="customTitle" maxlength="32" type="text" placeholder="Encounter name"></label>
           <label>Rank movement<input id="movement" type="checkbox"></label>
+          <label>Show death counters<input id="deathBadges" type="checkbox"></label>
           <label>Mark downed players<input id="downed" type="checkbox"></label>
           <label>Flash my new max hit<input id="peakFlash" type="checkbox"></label>
           <small>Live indicators use the current pull. Downed status requires explicit death or HP data.</small>
@@ -740,10 +829,8 @@ body.detached.transparent{background:transparent}
           <label>Enrage after (seconds)<input id="enrage" type="number" min="0" max="7200" placeholder="Off"></label>
           <small>Use 0 to disable the countdown. Kill time uses raw encounter DPS against the selected target.</small>
         </section>
-        <section id="appearance" role="tabpanel" aria-labelledby="styleTab" hidden>
-          <div id="sample" aria-label="Sample row"></div>
-          <details id="studio">
-            <summary>Style studio <small>Looks, identity &amp; effects</small></summary>
+        <section id="studio" role="tabpanel" aria-labelledby="presetTab" hidden>
+          <h2>Starter looks</h2>
             <div id="starterLooks" class="lookActions"><button>Moonlit</button><button>Regalia</button><button>Hanami</button></div>
             <small>Apply a starter look or save your current style below.</small>
             <div class="wardrobe">
@@ -752,9 +839,13 @@ body.detached.transparent{background:transparent}
               <div class="lookActions"><button id="saveLook">Save</button><button id="loadLook">Load</button><button id="clearLook">Delete</button></div>
               <small id="lookNote" role="status">Saves appearance only, locally on this device.</small>
             </div>
+          <h2>Color presets</h2>
+          <div id="palettes" aria-label="Color presets"><button data-palette="glacier">Glacier</button><button data-palette="rose">Rose</button><button data-palette="amber">Amber</button></div>
+        </section>
+        <section id="appearance" role="tabpanel" aria-labelledby="styleTab" hidden>
             <h2>Identity</h2>
             <label><span>My display name<small>Meter only. Clear to use your character name.</small></span><input type="text" maxlength="24" id="aliasText" placeholder="Character"></label>
-            <label>My badge<select id="myMark"><option value="ME">ME</option><option value="star">✦ Star</option><option value="moon">☾ Moon</option><option value="heart">♥ Heart</option><option value="crown">♛ Crown</option><option value="none">Off</option></select></label>
+            <label>My badge<select id="myMark"><option value="ME">ME</option><option value="star">✦ Star</option><option value="snowflake">❄ Snowflake</option><option value="moon">☾ Moon</option><option value="heart">♥ Heart</option><option value="crown">♛ Crown</option><option value="none">Off</option></select></label>
             <label>Other players<select id="nameStyle"><option value="full">Full names</option><option value="first">First name</option><option value="brief">First L.</option><option value="initials">F. L.</option><option value="job">Job only</option></select></label>
             <h2>Job palette</h2>
             <label><span>Use custom job colors<small>Emblems and job labels. Choose By job for matching bars.</small></span><input id="customJobs" type="checkbox"></label>
@@ -764,13 +855,20 @@ body.detached.transparent{background:transparent}
             <label>Fill from<select id="barOrigin"><option value="left">Left</option><option value="right">Right</option><option value="middle">Center</option></select></label>
             <small>Animated personal artwork takes priority over texture. Fill direction applies to all bars.</small>
             <h2>Window</h2>
-            <label>Backdrop<select id="panelArt"><option value="plain">Original</option><option value="stars">Star map</option><option value="aurora">Aurora</option><option value="weave">Brocade</option></select></label>
+            <label>Backdrop<select id="panelArt"><option value="plain">Original</option><option value="stars">Star map</option><option value="aurora">Aurora</option><option value="weave">Brocade</option><option value="photo">My image</option></select></label>
+            <div class="photoTools">
+              <input hidden type="file" id="photoFile" accept="image/*">
+              <button id="pickPhoto">Choose image</button><button id="removePhoto" disabled>Remove</button>
+            </div>
+            <small id="photoNote" role="status">Saved on this device only. Images are centered and cropped to fit.</small>
+            <label><span>Image strength</span><output for="photoStrength" data-unit="%"></output><input id="photoStrength" type="range" min="0" max="100" step="1"></label>
+            <div class="photoTools"><span>Header text</span><button class="colorChip" aria-haspopup="dialog" id="headerTint" aria-label="Header text color"></button><button id="trimReset">Use trim color</button></div>
+            <input type="checkbox" id="tintTitle" hidden>
             <label>Header trim<select id="titleTrim"><option value="classic">Classic</option><option value="royal">Gilded</option><option value="astral">Astral</option><option value="minimal">Minimal</option></select></label>
             <h2>Personal best</h2>
             <label>Confetti<select id="partyPalette"><option value="original">Original</option><option value="winter">Frost</option><option value="bloom">Blossom</option><option value="sun">Sunrise</option><option value="night">Nebula</option><option value="match">Use accent</option></select></label>
             <div id="swatches" aria-hidden="true"></div>
             <small>Try Preview celebration under Combat to see it in motion.</small>
-          </details>
           <h2 id="themeHeading">My bar theme</h2>
           <div id="personalTheme" role="group" aria-labelledby="themeHeading"></div>
           <small>Applies to your bar and alliance tile. Standard follows the bar colors below.</small>
@@ -783,15 +881,16 @@ body.detached.transparent{background:transparent}
           <label><span>Animate changes<small>Turn off for still artwork and instant bar updates.</small></span><input id="motion" type="checkbox"></label>
           <h2>Layout</h2>
           <label><span>Scale</span><output for="scale" data-unit="%"></output><input id="scale" type="range" min="75" max="145" step="5"></label>
-          <label><span>Width limit</span><output for="width" data-unit=" px"></output><input id="width" type="range" min="300" max="900" step="10"></label>
+          <label><span>Width limit</span><output for="width" data-unit=" px"></output><input id="width" type="range" min="300" max="900" step="1"></label>
           <label><span>Row padding</span><output for="rowPad" data-unit=" px"></output><input id="rowPad" type="range" min="0" max="12" step="1"></label>
           <label><span>Bar spacing</span><output for="gap" data-unit=" px"></output><input id="gap" type="range" min="0" max="12" step="1"></label>
+          <label><span>Fit all bars to window<small>Adapt row height and detail to the available space.</small></span><input id="fitBars" type="checkbox"></label>
           <label><span>Visible bar rows</span><output for="rows" data-unit=""></output><input id="rows" type="range" min="0" max="24" step="1"></label>
           <label>Text size<select id="size"><option value="13">Small</option><option value="15">Normal</option><option value="17">Large</option><option value="19">Extra large</option></select></label>
           <label>Typeface<select id="font"><option value="system">System</option><option value="sans">Sans serif</option><option value="mono">Monospace</option></select></label>
           <label><span>Compact rows</span><input id="compact" type="checkbox"></label>
           <h2>Color &amp; transparency</h2>
-          <div id="palettes" aria-label="Color presets"><button data-palette="glacier">Glacier</button><button data-palette="rose">Rose</button><button data-palette="amber">Amber</button></div>
+
           <label>Bar colors<select id="barMode"><option value="job">By job</option><option value="role">By role</option><option value="solid">Single color</option></select></label>
           <div id="colors"><label>Bar<button class="colorChip" aria-haspopup="dialog" id="barColor" aria-label="Bar color"></button></label><label>Accent<button class="colorChip" aria-haspopup="dialog" id="accent" aria-label="Accent color"></button></label><label>Panel<button class="colorChip" aria-haspopup="dialog" id="baseColor" aria-label="Panel color"></button></label><label>Text<button class="colorChip" aria-haspopup="dialog" id="ink" aria-label="Text color"></button></label></div>
           <label><span>Background</span><output for="opacity" data-unit="%"></output><input id="opacity" type="range" min="0" max="100" step="5"></label>
@@ -874,6 +973,7 @@ body.detached.transparent{background:transparent}
     <span id="status"></span>
     <select id="demoRoster" aria-label="Demo roster" title="Choose a demo roster" hidden>
       <option value="8">8 players</option>
+      <option value="8lb">8 + Limit Break</option>
       <option value="10+">10 + NPCs</option>
       <option value="11+">11 + NPCs</option>
       <option value="24">24 players</option>
@@ -1164,7 +1264,7 @@ const crests={
   WHM:'M15 4A8 8 0 1 1 9 17L16 19Q23 16 21 10Q20 6 15 4 M11 10A4 4 0 1 0 19 10A4 4 0 1 0 11 10 M8 19L15 21L18 20L16 30L14 24Z',
   SCH:'M3 10Q16 5 29 10L24 14C35 22 20 30 17 20L16 15L15 20C12 30 -3 22 8 14Z M9 14A3.6 3.6 0 1 0 9.1 14 M23 14A3.6 3.6 0 1 0 23.1 14 M12 11L16 14L20 11Z',
   AST:'M12 3H25L27 5V21L23 24V7H12Z M5 10L7 8H20V27L18 29H5Z M8 11V26H17V11Z M12.5 13L15.5 18.5L12.5 24L9.5 18.5Z',
-  SGE:'M17 2L18 10Q24 11 25 16Q22 21 14 20L9 29L10 20Q3 19 4 14L8 15L13 5L12 14L16 16L21 15L16 13Z',
+  SGE:'M17 2L18 10Q24 11 25 16Q22 21 14 20L9 29L10 20Q3 19 4 14L8 15L13 5L12 14L16 16L21 15L16 13Z M24 2L25 6L29 7L25 8L24 12L23 8L19 7L23 6Z',
   DRG:'M10 3L13 12L15 10L16 2L18 11L20 12L22 3L23 13L25 11L16 30L7 11L10 13Z M11 15L16 20L21 15L16 16Z M14 22L16 25L18 22Z',
   MNK:'M4 16L5 11L16 3L19 3L17 7L5 17Z M8 22L9 17L21 7L25 6L23 11L11 21Z M13 28L14 23L26 13L29 12L28 17L16 27Z',
   NIN:'M11 4Q29 2 25 16Q24 19 20 20Q24 10 11 4 M28 15Q23 31 12 25Q9 23 9 19Q16 26 28 15 M8 26Q-1 10 12 9Q16 9 18 13Q7 10 8 26 M12 16A4 4 0 1 0 20 16A4 4 0 1 0 12 16',
@@ -1197,7 +1297,12 @@ function icon(name,job=false) {
   svg.setAttribute('class','job');
   const id='enamel'+(++serial);
   const gradient=draw('linearGradient',{id,x1:0,x2:0,y1:0,y2:1},draw('defs',{},svg));
-  for(const [offset,tint] of [[0,'#fff'],[.56,'currentColor'],[1,'#fff0c9']])
+  const stops=name==='SGE'?
+    [[0,'#fff'],[.27,'currentColor'],[.43,'#fff'],[.63,'currentColor'],[.83,'#4892bd'],[1,'#e8ffff']]:
+    name==='LB'?[[0,'#fff9a3'],[.52,'#ffdc29'],[1,'#ffb500']]:
+    [[0,'#fff'],[.56,'currentColor'],[1,'#fff0c9']];
+  if(name==='SGE')gradient.setAttribute('x2','.38');
+  for(const [offset,tint] of stops)
     draw('stop',{offset,'stop-color':tint},gradient);
   // The crest has no backing plate. Only the selected effect adds a frame.
   const d=Object.hasOwnProperty.call(crests,name)?crests[name]:'M16 5L24 16L16 27L8 16Z M16 10L13 16L16 22L19 16Z';
@@ -2220,17 +2325,24 @@ function receiveRecords() {
 function draggable(handle,box,key,blocked) {
   let point,drag;
   try {point=JSON.parse(localStorage.getItem(key))} catch {}
+  if(box.id==='meter'&&point)box.classList.add('placed');
   function move(x,y) {
     const left=Math.min(Math.max(0,innerWidth-box.offsetWidth),Math.max(0,x));
     const top=Math.min(Math.max(0,innerHeight-box.offsetHeight),Math.max(0,y));
     Object.assign(box.style,{position:'fixed',margin:'0',left:left+'px',top:top+'px'});
   }
   function restore(){
-    if(!box.hidden && Number.isFinite(point?.x)&&Number.isFinite(point?.y)) {
+    if(!box.classList.contains("sizing") && !box.hidden && Number.isFinite(point?.x)&&Number.isFinite(point?.y)) {
       move(point.x,point.y);
       return true;
     }
   }
+  box.addEventListener('framePosition',e=>{
+    point=e.detail;
+    if(!point)for(const name of ['position','margin','left','top'])box.style.removeProperty(name);
+    else restore();
+    try{if(point)localStorage.setItem(key,JSON.stringify(point));else localStorage.removeItem(key)}catch{}
+  });
   handle.addEventListener('pointerdown',e=>{
     if(e.button!==0 || e.target.closest('button') || blocked()) return;
     const r=box.getBoundingClientRect();
@@ -2240,6 +2352,7 @@ function draggable(handle,box,key,blocked) {
   });
   handle.addEventListener('pointermove',e=>{
     if(!drag || !handle.hasPointerCapture(e.pointerId) || blocked()) return;
+    if(box.id==='meter')box.classList.add('placed');
     point={x:e.clientX-drag.dx,y:e.clientY-drag.dy};
     restore();
   });
@@ -3328,7 +3441,7 @@ function raidHistory(root,fight){
 }
 
 const studioDefaults={
-  aliasText:'',myMark:'ME',nameStyle:'full',customJobs:false,jobTints:{},
+  tintTitle:false,headerTint:'#ffdae3',photoStrength:45,aliasText:'',myMark:'ME',nameStyle:'full',customJobs:false,jobTints:{},
   barSurface:'plain',barOrigin:'left',panelArt:'plain',titleTrim:'classic',partyPalette:'original'
 };
 function celebrationColors(key,accent){
@@ -3356,12 +3469,21 @@ function meterName(p,context){
   return classify(p,context)==='player'?studioName(p.name):p.name;
 }
 function markBadge(badge,self){
+  badge.classList.toggle('flake',self&&opts.myMark==='snowflake');
   badge.hidden=!self||opts.myMark==='none';
-  badge.textContent=({star:'✦',moon:'☾',heart:'♥',crown:'♛'})[opts.myMark]||'ME';
+  badge.textContent=({snowflake:'❄',star:'✦',moon:'☾',heart:'♥',crown:'♛'})[opts.myMark]||'ME';
+  if(badge.classList.contains('flake')){
+    badge.innerHTML='<svg viewBox="0 0 20 20" aria-label="Snowflake" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round">'+
+      [0,60,120].map(angle=>'<path transform="rotate('+angle+' 10 10)" d="M10 1V19M7 3L10 6L13 3M7 17L10 14L13 17"/>').join('')+'</svg>';
+  }
 }
 function syncStudio(){
   const meter=$('meter');
   for(const key of ['barSurface','barOrigin','panelArt','titleTrim']) meter.dataset[key]=opts[key];
+  meter.style.setProperty('--photo-strength',opts.photoStrength/100);
+  $('title').style.color=opts.tintTitle?opts.headerTint:'';
+  $('trimReset').disabled=!opts.tintTitle;
+  $('headerTint').value=opts.tintTitle?opts.headerTint:({minimal:opts.ink,astral:opts.accent,royal:'#ffeab5'}[opts.titleTrim]||'#ffdae3');
   const job=$('mixJob').value;
   $('mixTint').value=opts.jobTints[job]||'#'+colors[job].split(',').map(n=>Number(n).toString(16).padStart(2,'0')).join('');
   for(const chip of document.querySelectorAll('.colorChip')) chip.style.backgroundColor=chip.value;
@@ -3371,11 +3493,12 @@ function syncStudio(){
   }));
 }
 function setupStudio(){
+  setupBackdrop();
+  $('trimReset').onclick=()=>{opts.tintTitle=false;applySettings(true)};
   const mixer=$('mixJob');
   for(const job of Object.keys(colors).sort()) mixer.add(new Option(job,job));
   mixer.value='DRG';
   mixer.onchange=()=>{syncStudio();preview();render()};
-  $('studio').ontoggle=()=>{preview();render()};
   $('mixTint').oninput=e=>{
     opts.jobTints={...opts.jobTints,[mixer.value]:e.target.value};
     opts.customJobs=$('customJobs').checked=true;
@@ -3386,7 +3509,7 @@ function setupStudio(){
   };
   // Only visual settings may travel with a look.
   const keys=[...Object.keys(studioDefaults),'personalTheme','iconBorder','borderScope','compact','opacity',
-    'size','font','scale','width','gap','rowPad','rows','rounding','barOpacity','barMode','border',
+    'size','font','scale','width','gap','rowPad','fitBars','rows','rounding','barOpacity','barMode','border',
     'accent','baseColor','ink','barColor','recordStyle','recordBorder','recordClear'];
   const starters=[
     {accent:'#96eaff',baseColor:'#101833',personalTheme:'stars',iconBorder:'orbit',myMark:'moon',
@@ -3397,7 +3520,7 @@ function setupStudio(){
       panelArt:'aurora',barSurface:'silk',barOrigin:'left',titleTrim:'minimal',partyPalette:'bloom'}
   ];
   [...$('starterLooks').children].forEach((button,i)=>button.onclick=()=>{
-    Object.assign(opts,starters[i],{barMode:'job',customJobs:false,ink:'#f5f8ff',borderScope:'self'});
+    Object.assign(opts,starters[i],{tintTitle:false,barMode:'job',customJobs:false,ink:'#f5f8ff',borderScope:'self'});
     applySettings(true);
     pending='';
     note.textContent=button.textContent+' applied. Saved slots unchanged.';
@@ -3450,10 +3573,81 @@ function setupStudio(){
   refresh();
 }
 
+function setupBackdrop(){
+  const input=$('photoFile'),pick=$('pickPhoto'),remove=$('removePhoto'),note=$('photoNote');
+  let current='';
+  function storePhoto(value){
+    return new Promise((resolve,reject)=>{
+      const request=indexedDB.open('aetherglass-backdrops',1);
+      request.onupgradeneeded=()=>request.result.createObjectStore('images');
+      request.onerror=()=>reject(request.error);
+      request.onsuccess=()=>{
+        const db=request.result;
+        const tx=db.transaction('images',value===undefined?'readonly':'readwrite');
+        const images=tx.objectStore('images');
+        const op=value===undefined?images.get(storageKey):value===null?images.delete(storageKey):images.put(value,storageKey);
+        tx.oncomplete=()=>resolve(op.result);
+        tx.onabort=()=>reject(tx.error);
+        db.close();
+      };
+    });
+  }
+  function display(blob){
+    if(current)URL.revokeObjectURL(current);
+    current=blob?URL.createObjectURL(blob):'';
+    $('meter').style.setProperty('--photo',current?'url("'+current+'")':'none');
+    remove.disabled=!current;
+  }
+  pick.disabled=true;
+  storePhoto().then(blob=>{
+    if(blob)display(blob);
+    else if(opts.panelArt==='photo')note.textContent='Choose an image on this device to finish setting up this backdrop.';
+  }).catch(()=>note.textContent='Image storage unavailable. Changes last until reload.').finally(()=>pick.disabled=false);
+  pick.onclick=()=>input.click();
+  input.onchange=async()=>{
+    const file=input.files[0];
+    input.value='';
+    if(!file)return;
+    pick.disabled=remove.disabled=true;
+    const url=URL.createObjectURL(file);
+    try{
+      const image=new Image();
+      image.src=url;
+      await image.decode();
+      const scale=Math.min(1,2048/Math.max(image.naturalWidth,image.naturalHeight));
+      const canvas=document.createElement('canvas');
+      canvas.width=Math.max(1,Math.round(image.naturalWidth*scale));
+      canvas.height=Math.max(1,Math.round(image.naturalHeight*scale));
+      canvas.getContext('2d').drawImage(image,0,0,canvas.width,canvas.height);
+      const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/webp',.92));
+      if(!blob)throw Error();
+      try{
+        await storePhoto(blob);
+        note.textContent='Saved locally. Choose My image to reuse it.';
+      }catch{note.textContent='Image shown for this session only. Local storage unavailable.'}
+      display(blob);
+      opts.panelArt='photo';
+      applySettings(true);
+    }catch{note.textContent='Could not read this image. Try a PNG or JPEG.'}
+    finally{URL.revokeObjectURL(url);pick.disabled=false;remove.disabled=!current}
+  };
+  remove.onclick=async()=>{
+    pick.disabled=remove.disabled=true;
+    try{
+      await storePhoto(null);
+      display(null);
+      if(opts.panelArt==='photo')opts.panelArt='plain';
+      applySettings(true);
+      note.textContent='Local image removed.';
+    }catch{note.textContent='Could not delete the image. Select Original to hide it.'}
+    finally{pick.disabled=false;remove.disabled=!current}
+  };
+}
+
 const {setupUpdates,syncUpdates,updateNotice}=(()=>{
 // Public metadata only. Never follow an API-provided URL or render release HTML.
 const desktopBuild=typeof document!=='undefined' && !!document.querySelector('meta[name="ag-desktop"]');
-const installedTag='v1.6.0';
+const installedTag='v1.7.0';
 const releasesHome='https://github.com/ToxicRayquaza/Aetherglass-Overlay/releases';
 const releasesAPI='https://api.github.com/repos/ToxicRayquaza/Aetherglass-Overlay/releases?per_page=100';
 const updatePeriod=6*3600000;
@@ -3653,7 +3847,7 @@ function setupUpdates(){
     setupWeb();
     $('installed').nextElementSibling.textContent='Hosted versions come from GitHub Pages. Checks share normal browser headers with GitHub. Combat data and FFLogs credentials stay off GitHub.';
   }
-  $('installed').textContent='Aetherglass 1.6 · '+installedTag;
+  $('installed').textContent='Aetherglass 1.7 · '+installedTag;
   try{
     const state=JSON.parse(localStorage.getItem(storageKey+'-updates'));
     if(releaseNumber(state?.skipTag))skipTag=state.skipTag;
@@ -3722,13 +3916,13 @@ const palettes={
   amber:['#ffd287','#251f1c','#fff8eb','#dc9746']
 };
 const defaults={...studioDefaults,autoUpdates:pagesMode,releaseTrack:'beta',
-  customTitle:'',movement:false,downed:false,peakFlash:false,economy:false,
+  fitBars:true,deathBadges:true,customTitle:'',movement:false,downed:false,peakFlash:false,economy:false,
   autoFade:false,idleTime:15,hoverAlpha:100,hideHead:false,hideClock:false,hideFoot:false,hideMetrics:false,
   cardMs:6200,countMs:1150,sprayMs:3000,
   myStat:false,myTrend:false,myGoal:false,goalRate:35000,myDelta:false,leaderGap:false,
   burstClock:false,paceCheck:false,roleLens:'all',deathLog:false,sessionStats:false,
   iconBorder:DEMO?'snow':'off',borderScope:'self',recordStyle:DEMO?'commendation':'classic',
-  recordBorder:true,recordClear:false,personalTheme:DEMO?'frost':'standard',hideNpcs:false,celebrate:true,popVolume:35,metric:'dps',autoRates:true,autoRanks:true,showRank:true,compact:false,private:false,target:true,opacity:95,size:15,enrage:0,
+  recordBorder:true,recordClear:false,personalTheme:DEMO?'frost':'standard',hideNpcs:false,celebrate:true,popVolume:35,metric:'dps',autoRates:true,autoRanks:true,showRank:false,compact:false,private:false,target:true,opacity:95,size:15,enrage:0,
   showDps:true,showRdps:DEMO,showNdps:DEMO,showAdps:DEMO,compare:true,
   icons:true,highlight:true,summaryOn:true,numbers:'short',font:'system',scale:100,width:DEMO?480:900,
   gap:4,rowPad:4,rows:0,rounding:10,barOpacity:50,barMode:'job',border:true,motion:true,
@@ -3890,6 +4084,31 @@ function places(rows){
 function maxHit(p){
   return parseNumber(p?.maxhit?.match(/([0-9][0-9,.]*)\s*$/)?.[1]);
 }
+function deathCount(n){
+  const badge=el('span','lossCount');
+  badge.innerHTML='<svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M3 13V6a5 5 0 0 1 10 0v7H3ZM7.3 4v2H5.5v1.4h1.8V10h1.4V7.4h1.8V6H8.7V4Z M1 14h14v1H1Z"/></svg>';
+  badge.append(el('b','',n));
+  badge.title=n+' death'+(n===1?'':'s')+' this pull';
+  return badge;
+}
+function fitRows(){
+  const list=$('list'),n=list.childElementCount;
+  if(!list.classList.contains('fitting') || !n || list.hidden)return;
+  const space=list.clientHeight/n;
+  const gap=Math.min(opts.gap*opts.scale/100,space*.12);
+  const h=space-gap-2;
+  const font=Math.min(opts.size*opts.scale/100,innerWidth*.05,opts.width*.05);
+  const extra=compareKeys().length?1.2:0;
+  const padding=Math.min(opts.rowPad*opts.scale/100,h*.085);
+  const slim=opts.compact||h-padding*2<font*(2.55+extra)*.82;
+  const single=slim && h<font*(1.55+extra)*.8;
+  const lines=(slim?1.52:2.55)+(single?0:extra);
+  list.classList.toggle('slim',slim);
+  list.classList.toggle('single',single);
+  list.style.setProperty('--fitGap',gap+'px');
+  list.style.setProperty('--fitText',Math.max(1,Math.min(font,(h-padding)/lines))+'px');
+}
+new ResizeObserver(fitRows).observe($('list'));
 function renderRows(rows,alliance,context) {
   const live=!pinned && data.current?.active;
   const track=live && (opts.movement||opts.peakFlash);
@@ -3906,6 +4125,7 @@ function renderRows(rows,alliance,context) {
   }
   rows.forEach((p,index)=>{
     let item=buttons.get(p.key);
+    const kind=classify(p,context),symbol=kind==='limit'?'LB':p.job;
     const decorate=opts.borderScope==='all'?classify(p,context)==='player':isSelf(p);
     const rim=opts.icons && decorate?opts.iconBorder:'off';
     if(!item) {
@@ -3917,18 +4137,24 @@ function renderRows(rows,alliance,context) {
       left.append(name,line);
       score.append(value,sub);
       const strip=el('span','compare');
-      row.append(fill,rank,borders.create(p.job,rim),left,score,strip);
+      row.append(fill,rank,borders.create(symbol,rim),left,score,strip);
       row.onclick=()=>{selection=p.key;openPanel('detail')};
-      item={signal,row,strip,fill,rank,who,badge,line,value,sub,rim,job:p.job};
+      item={signal,row,strip,fill,rank,who,badge,line,value,sub,rim,job:symbol};
       buttons.set(p.key,item);
     }
     const {row,fill,rank,who,badge,line,value,sub}=item;
-    if(item.job!==p.job || item.rim!==rim) {
-      row.querySelector('.job').replaceWith(borders.create(p.job,rim));
-      item.job=p.job;
+    if(item.job!==symbol || item.rim!==rim) {
+      row.querySelector('.job').replaceWith(borders.create(symbol,rim));
+      item.job=symbol;
       item.rim=rim;
     }
     paint(row,p.job);
+    const count=opts.deathBadges && kind==='player'?p.deaths:0;
+    if(item.count!==count){
+      item.loss?.remove();
+      item.count=count;
+      if(count>0)badge.after(item.loss=deathCount(count));
+    }
     row.classList.toggle('mutedRole',opts.roleLens!=='all' && raidRole(p,context)!==opts.roleLens);
     row.classList.toggle('self',opts.highlight && isSelf(p));
     const strip=item.strip;
@@ -3976,8 +4202,10 @@ function renderRows(rows,alliance,context) {
     if($('list').children[index]!==row) $('list').insertBefore(row,$('list').children[index]||null);
   });
   const first=$('list').firstElementChild;
-  $('list').style.maxHeight=!alliance && opts.rows && first?
+  $('list').classList.toggle('fitting',!!first && !alliance && opts.fitBars);
+  $('list').style.maxHeight=!alliance && !opts.fitBars && opts.rows && first?
     Math.ceil(first.getBoundingClientRect().height*opts.rows+(opts.rows-1)*opts.gap*opts.scale/100)+'px':'';
+  fitRows();
   if(alliance) {
     $('list').style.setProperty('--preferredRows',Math.min(8,Math.ceil(rows.length/3)));
     fitAlliance();
@@ -4076,7 +4304,7 @@ function openPanel(name) {
   for(const id of ['detail','settings','history']) $(id).hidden=panel!==id;
   $('prefs').setAttribute('aria-pressed',panel==='settings');
   $('recent').setAttribute('aria-pressed',panel==='history');
-  if(panel==='settings') $('panelTitle').textContent='Meter settings';
+  if(panel==='settings'){ $('panelTitle').textContent='Meter settings';preview() }
   if(panel==='history') showHistory();
   render();
 }
@@ -4101,10 +4329,7 @@ function render() {
   localKey=personalKey(fight);
   const ranked=fight && withPlaces(fight,opts.metric);
   if(panel==='settings' && !$('logs').hidden) boardSettings(fight);
-  if(panel==='settings' && !$('appearance').hidden) {
-    $('settings').style.setProperty('--tabsHeight',$('tabs').offsetHeight+'px');
-    $('settings').style.setProperty('--previewHeight',$('sample').offsetHeight+'px');
-  }
+
   const imported=reportFor(fight);
   const alliance=!!ranked?.alliance && !panel && !folded;
   $('meter').classList.toggle('alliance',alliance);
@@ -4127,7 +4352,7 @@ function render() {
   $('finishDemo').disabled=!!pinned || !data.current?.active;
   if(panel==='detail' && fight) showDetail(fight,ranked);
   else if(!panel && !folded) renderRows(ranked?.rows||[],alliance,fight?.context);
-  const sample=panel==='settings' && !$('appearance').hidden;
+  const sample=panel==='settings';
   const fill=sample?$('sample').querySelector('.fill'):
     !panel && !folded && ranked?buttons.get(localKey)?.fill:null;
   const visibleFill=sample || alliance || parseFloat(fill?.style.width)>0;
@@ -4161,24 +4386,29 @@ function preview() {
   const box=$('sample');
   for(const button of $('personalTheme').children)
     button.setAttribute('aria-pressed',button.dataset.theme===opts.personalTheme);
-  const row=el('div','row');
-  const bar=el('span','fill');
-  bar.style.width='80%';
-  const studio=$('studio').open, job=studio?$('mixJob').value:'DRG';
-  paint(row,job);
-  const info=el('span','');
-  const name=el('span','name');
-  name.append(el('span','',studio?opts.aliasText.trim()||'Your character':opts.personalTheme==='standard'?'Sample player':'Your character'));
-  if(studio){
-    const badge=el('em');
-    markBadge(badge,true);
-    name.append(badge);
+  $('rows').closest('label').hidden=opts.fitBars;
+  box.classList.toggle('ranked',opts.showRank);
+  const me=(pinned||data.current)?.rows.find(isSelf);
+  const jobs=[[me?.job||'SAM',opts.aliasText.trim()||(me?playerName(me):'Your character'),36490],
+    ['DRG','Lyra Voss',31420],['PLD','Arden Frost',21810],['SGE','Eira Sol',16830]];
+  const mix=$('mixJob').value;
+  if((opts.customJobs || document.activeElement===$('mixJob')) && !jobs.some(([job])=>job===mix)){
+    const role=raidRole({job:mix,name:'Test Player'},{});
+    jobs[role==='Tank'?2:role==='Healer'?3:1][0]=mix;
   }
-  info.append(name,el('span','line',job+'  ·  Crit 34%'));
-  const score=el('span','score',format(36490));
-  score.append(el('span','sub','18.3%'));
-  row.append(bar,borders.create(job,opts.iconBorder),info,score);
-  box.replaceChildren(row);
+  box.replaceChildren(...jobs.map(([job,label,value],i)=>{
+    const row=el('div','row'), bar=el('span','fill'),name=el('span','name');
+    paint(row,job);
+    row.classList.toggle('self',!i && opts.highlight);
+    bar.style.width=value/364.9+'%';
+    name.append(el('span','',!i?label:opts.private||opts.nameStyle==='job'?job:studioName(label)));
+    if(!i){const badge=el('em');markBadge(badge,true);name.append(badge)}
+    if(i===1&&opts.deathBadges)name.append(deathCount(1));
+    const rank=el('span','rank',['#12','#146','#510','#8'][i]);
+    rank.style.color=parseColor([99,86,38,100][i]);
+    row.append(bar,rank,borders.create(job,!i||opts.borderScope==='all'?opts.iconBorder:'off'),name,el('span','score',format(value)));
+    return row;
+  }));
 }
 function applySettings(sync=false) {
   if(!enabled(opts.metric)) opts.metric=Object.keys(stats).find(enabled);
@@ -4285,6 +4515,7 @@ $('settings').oninput=e=>{
     return;
   }
   setting(node.id,node.type==='checkbox'?node.checked:node.value);
+  if(node.id==='headerTint')opts.tintTitle=true;
   if(node.id==='barColor') $('barMode').value=opts.barMode='solid';
   applySettings();
 };
@@ -4299,6 +4530,7 @@ window.addEventListener('resize',()=>render());
 $('goalRate').onchange=()=>applySettings(true);
 $('enrage').onchange=()=>applySettings(true);
 $('defaults').onclick=()=>{opts={...defaults};
+  $('meter').dispatchEvent(new Event('resetFrame'));
   $('meter').style.removeProperty('--frameHeight');
   try{localStorage.removeItem(storageKey+'-height')}catch{}
   $('resetSound').click();applySettings(true)};
@@ -4388,16 +4620,16 @@ setupConnection();
   }
   try{const h=Number(localStorage.getItem(key));if(h>=300)height(h)}catch{}
   function resize(w,h,scale){
-    opts.width=Math.min(900,Math.max(300,Math.round(w/10)*10));
+    opts.width=Math.min(900,Math.max(300,Math.round(w)));
     opts.scale=Math.min(145,Math.max(75,Math.round(scale/5)*5));
     height(h===0?0:Math.max(300,Math.round(h)));
     applySettings(true);
   }
   // OverlayPlugin can consume the outer corner itself. Follow its viewport
   // during a native resize, using the starting scale to avoid rounding drift.
-  let start,settle,previousWidth=innerWidth;
+  let gesture,start,settle,previousWidth=innerWidth;
   window.addEventListener('resize',()=>{
-    if(!DEMO && window.OverlayPluginApi && !frame.classList.contains('fixed') && previousWidth>0 && innerWidth>0 && innerHeight>0){
+    if(!gesture && !DEMO && window.OverlayPluginApi && !frame.classList.contains('fixed') && previousWidth>0 && innerWidth>0 && innerHeight>0){
       start ||= {width:previousWidth,scale:opts.scale};
       resize(innerWidth,0,start.scale*innerWidth/start.width);
       clearTimeout(settle);
@@ -4405,24 +4637,92 @@ setupConnection();
     }
     previousWidth=innerWidth;
   });
-  grip.onpointerdown=e=>{
-    if(e.button!==0)return;
-    const {width,height}=frame.getBoundingClientRect(), scale=opts.scale;
-    grip.setPointerCapture(e.pointerId);
-    grip.onpointermove=m=>{
-      if(!grip.hasPointerCapture(m.pointerId))return;
-      const w=Math.min(innerWidth,width+(m.clientX-e.clientX)*(DEMO&&!frame.style.left?2:1));
-      resize(w,Math.min(innerHeight,height+m.clientY-e.clientY),scale*w/width);
+  function place(point){
+    frame.classList.toggle('placed',!!point);
+    frame.dispatchEvent(new CustomEvent('framePosition',{detail:point}));
+    if(!document.body.classList.contains('browserMeter')){
+      if(point)Object.assign(frame.style,{position:'fixed',left:point.x+'px',top:point.y+'px'});
+      else for(const k of ['position','left','top'])frame.style.removeProperty(k);
+    }
+  }
+  frame.addEventListener('resetFrame',()=>place(null));
+  new ResizeObserver(()=>{
+    if(gesture || !frame.classList.contains('placed') || frame.classList.contains('folded'))return;
+    const r=frame.getBoundingClientRect();
+    if(r.right>innerWidth+.5||r.bottom>innerHeight+.5)
+      place({x:Math.max(0,Math.min(r.left,innerWidth-r.width)),y:Math.max(0,Math.min(r.top,innerHeight-r.height))});
+  }).observe(frame);
+  function drawSize(g){
+    g.raf=0;
+    const {r,west,north,dx,dy}=g;
+    g.w=Math.min(900,west?r.right:innerWidth-r.left,Math.max(300,Math.round(r.width+dx)));
+    g.h=Math.min(north?r.bottom:innerHeight-r.top,Math.max(300,Math.round(r.height+dy)));
+    g.point={x:west?r.right-g.w:r.left,y:north?r.bottom-g.h:r.top};
+    Object.assign(frame.style,{position:'fixed',margin:'0',left:g.point.x+'px',top:g.point.y+'px'});
+    frame.style.setProperty('--width',g.w+'px');
+    frame.style.setProperty('--frameHeight',g.h+'px');
+  }
+  function finish(e){
+    const g=gesture;
+    if(!g || (e.pointerId!=null && g.id!==e.pointerId))return;
+    gesture=null;
+    cancelAnimationFrame(g.raf);
+    if(e.type==='pointerup')moveSize(g,e);
+    frame.classList.remove('sizing');
+    if(!g.moved)return;
+    drawSize(g);
+    place(g.point);
+    resize(g.w,g.h,g.scale*g.w/g.r.width);
+  }
+  function moveSize(g,e){
+    g.dx=(e.clientX-g.x)*(g.west?-1:1);
+    g.dy=(e.clientY-g.y)*(g.north?-1:1);
+    if(!g.moved && Math.abs(g.dx)+Math.abs(g.dy)<2)return;
+    g.moved=true;
+    frame.classList.add('sizing');
+  }
+  window.addEventListener('blur',finish);
+  window.addEventListener('pointerup',finish,true);
+  window.addEventListener('pointercancel',finish,true);
+  for(const corner of ['se','sw','nw','ne']){
+    const handle=corner==='se'?grip:grip.cloneNode();
+    handle.dataset.corner=corner;
+    handle.setAttribute('aria-label',corner.toUpperCase()+' corner · Drag to resize. Double-click to reset.');
+    if(handle!==grip)frame.append(handle);
+    const west=corner.endsWith('w'), north=corner.startsWith('n');
+    handle.onpointerdown=e=>{
+      if(e.button!==0 || !e.isPrimary)return;
+      if(gesture)finish({type:'blur'});
+      handle.setPointerCapture(e.pointerId);
+      gesture={id:e.pointerId,r:frame.getBoundingClientRect(),scale:opts.scale,west,north,x:e.clientX,y:e.clientY};
+      e.preventDefault();
     };
-    grip.onlostpointercapture=()=>grip.onpointermove=null;
-  };
-  grip.ondblclick=()=>resize(defaults.width,0,100);
-  grip.onkeydown=e=>{
-    if(!e.key.startsWith('Arrow'))return;
-    e.preventDefault();
-    const dx=Number(e.key==='ArrowRight')-Number(e.key==='ArrowLeft');
-    resize(frame.offsetWidth+dx*20,frame.offsetHeight+20*((e.key==='ArrowDown')-(e.key==='ArrowUp')),opts.scale+5*dx);
-  };
+    handle.onpointermove=e=>{
+      const g=gesture;
+      if(!g || g.id!==e.pointerId)return;
+      if(!(e.buttons&1))return finish(e);
+      moveSize(g,e);
+      if(g.moved && !g.raf)g.raf=requestAnimationFrame(()=>drawSize(g));
+    };
+    handle.onlostpointercapture=finish;
+    handle.ondblclick=()=>{place(null);resize(defaults.width,0,100)};
+    handle.onkeydown=e=>{
+      if(!e.key.startsWith('Arrow'))return;
+      e.preventDefault();
+      const r=frame.getBoundingClientRect();
+      const dx=Number(e.key==='ArrowRight')-Number(e.key==='ArrowLeft');
+      const dy=Number(e.key==='ArrowDown')-Number(e.key==='ArrowUp');
+      const g={r,west,north,dx:dx*(west?-20:20),dy:dy*(north?-20:20)};
+      drawSize(g);place(g.point);resize(g.w,g.h,opts.scale*g.w/r.width);
+    };
+  }
+  window.addEventListener('resize',()=>{
+    if(gesture)finish({type:'blur'});
+    if(frame.classList.contains('placed')){
+      const r=frame.getBoundingClientRect();
+      place({x:Math.max(0,Math.min(r.left,innerWidth-r.width)),y:Math.max(0,Math.min(r.top,innerHeight-r.height))});
+    }
+  });
 
   // Render choices inside the overlay. CEF popup windows can lose focus on repaint.
   let owner;

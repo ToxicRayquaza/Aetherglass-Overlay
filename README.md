@@ -1,4 +1,4 @@
-# Aetherglass 1.6
+# Aetherglass 1.7
 
 A customizable Final Fantasy XIV combat meter for ACT. View damage, healing, alliance rankings and raid tools. [Try the demo](https://toxicrayquaza.github.io/Aetherglass-Overlay/Demo.html) or [read the release history](CHANGELOG.md).
 
@@ -9,9 +9,13 @@ A customizable Final Fantasy XIV combat meter for ACT. View damage, healing, all
 3. For personal records, create another MiniParse overlay at 380 × 250 with `https://toxicrayquaza.github.io/Aetherglass-Overlay/Records.html`. Position and lock it. Use **Settings → Combat → Preview celebration** to test.
 4. Already hosted? Outside combat select **Settings → Updates → Check now → Update now**, then reload Records. Keep the same URLs. Update the Windows helper and ACT companion separately.
 
+## Customize the meter
+
+Drag any corner inside the locked overlay to resize the meter. **Settings → Appearance** controls automatic bar fitting, local background images, header color and badges. Compare the sample bars as you edit. Save or switch looks in **Presets**. To display rankings, enable **Settings → Combat → Show FFLogs rank** after connecting the helper.
+
 ## Optional FFLogs desktop helper
 
-Download [Aetherglass 1.6 for Windows x64](https://github.com/ToxicRayquaza/Aetherglass-Overlay/releases/download/v1.6.0/Aetherglass-v1.6.0-Windows-x64.zip) and [SHA256SUMS.txt](https://github.com/ToxicRayquaza/Aetherglass-Overlay/releases/tag/v1.6.0). Compare the ZIP with `Get-FileHash .\Aetherglass-v1.6.0-Windows-x64.zip` in PowerShell before extracting. The EXE is unsigned. Keep Windows protection enabled.
+Download [Aetherglass 1.7 for Windows x64](https://github.com/ToxicRayquaza/Aetherglass-Overlay/releases/download/v1.7.0/Aetherglass-v1.7.0-Windows-x64.zip) and [SHA256SUMS.txt](https://github.com/ToxicRayquaza/Aetherglass-Overlay/releases/tag/v1.7.0). Compare the ZIP with `Get-FileHash .\Aetherglass-v1.7.0-Windows-x64.zip` in PowerShell before extracting. The EXE is unsigned. Keep Windows protection enabled.
 
 Requires Windows 10/11 x64 with .NET Framework 4.8. Node.js 24.24.0 is included. No administrator access or separate Node installation is needed.
 

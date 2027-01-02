@@ -27,7 +27,7 @@ files += ['tests/'+x for x in """
 ControlsHarness.cs alliance-browser.js alliance.test.js borders-browser.js browser.js
 fflogs.test.js metrics.test.js model.test.js quality-browser.js raid-browser.js
 records-browser.js records.test.js studio-browser.js themes-browser.js
-installer.test.js updates-browser.js updates.test.js automatic-browser.js windows-browser.js
+installer.test.js updates-browser.js updates.test.js automatic-browser.js windows-browser.js layout-browser.js
 """.split()]
 
 def check(name, data):

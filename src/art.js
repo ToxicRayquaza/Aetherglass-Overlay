@@ -25,7 +25,7 @@ const crests={
   WHM:'M15 4A8 8 0 1 1 9 17L16 19Q23 16 21 10Q20 6 15 4 M11 10A4 4 0 1 0 19 10A4 4 0 1 0 11 10 M8 19L15 21L18 20L16 30L14 24Z',
   SCH:'M3 10Q16 5 29 10L24 14C35 22 20 30 17 20L16 15L15 20C12 30 -3 22 8 14Z M9 14A3.6 3.6 0 1 0 9.1 14 M23 14A3.6 3.6 0 1 0 23.1 14 M12 11L16 14L20 11Z',
   AST:'M12 3H25L27 5V21L23 24V7H12Z M5 10L7 8H20V27L18 29H5Z M8 11V26H17V11Z M12.5 13L15.5 18.5L12.5 24L9.5 18.5Z',
-  SGE:'M17 2L18 10Q24 11 25 16Q22 21 14 20L9 29L10 20Q3 19 4 14L8 15L13 5L12 14L16 16L21 15L16 13Z',
+  SGE:'M17 2L18 10Q24 11 25 16Q22 21 14 20L9 29L10 20Q3 19 4 14L8 15L13 5L12 14L16 16L21 15L16 13Z M24 2L25 6L29 7L25 8L24 12L23 8L19 7L23 6Z',
   DRG:'M10 3L13 12L15 10L16 2L18 11L20 12L22 3L23 13L25 11L16 30L7 11L10 13Z M11 15L16 20L21 15L16 16Z M14 22L16 25L18 22Z',
   MNK:'M4 16L5 11L16 3L19 3L17 7L5 17Z M8 22L9 17L21 7L25 6L23 11L11 21Z M13 28L14 23L26 13L29 12L28 17L16 27Z',
   NIN:'M11 4Q29 2 25 16Q24 19 20 20Q24 10 11 4 M28 15Q23 31 12 25Q9 23 9 19Q16 26 28 15 M8 26Q-1 10 12 9Q16 9 18 13Q7 10 8 26 M12 16A4 4 0 1 0 20 16A4 4 0 1 0 12 16',
@@ -58,7 +58,12 @@ function icon(name,job=false) {
   svg.setAttribute('class','job');
   const id='enamel'+(++serial);
   const gradient=draw('linearGradient',{id,x1:0,x2:0,y1:0,y2:1},draw('defs',{},svg));
-  for(const [offset,tint] of [[0,'#fff'],[.56,'currentColor'],[1,'#fff0c9']])
+  const stops=name==='SGE'?
+    [[0,'#fff'],[.27,'currentColor'],[.43,'#fff'],[.63,'currentColor'],[.83,'#4892bd'],[1,'#e8ffff']]:
+    name==='LB'?[[0,'#fff9a3'],[.52,'#ffdc29'],[1,'#ffb500']]:
+    [[0,'#fff'],[.56,'currentColor'],[1,'#fff0c9']];
+  if(name==='SGE')gradient.setAttribute('x2','.38');
+  for(const [offset,tint] of stops)
     draw('stop',{offset,'stop-color':tint},gradient);
   // The crest has no backing plate. Only the selected effect adds a frame.
   const d=Object.hasOwnProperty.call(crests,name)?crests[name]:'M16 5L24 16L16 27L8 16Z M16 10L13 16L16 22L19 16Z';

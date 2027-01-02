@@ -9,6 +9,7 @@
 </head>
 <body>
 <main id="meter" aria-label="Aetherglass combat meter">
+  <div id="sample" aria-label="Bar preview"></div>
   <header id="heading">
     <span class="flourish"></span><h1 id="title">Aetherglass</h1><time id="timer">00:00</time><span class="flourish"></span>
   </header>
@@ -31,6 +32,7 @@
         <div id="tabs" role="tablist" aria-label="Settings categories">
           <button id="combatTab" role="tab" aria-controls="combat" aria-selected="true">Combat</button>
           <button id="styleTab" role="tab" aria-controls="appearance" aria-selected="false" tabindex="-1">Appearance</button>
+          <button id="presetTab" role="tab" aria-controls="studio" aria-selected="false" tabindex="-1">Presets</button>
           <button id="logsTab" role="tab" aria-controls="logs" aria-selected="false" tabindex="-1">FFLogs</button>
           <button id="raidTab" role="tab" aria-controls="raid" aria-selected="false" tabindex="-1">Raid</button>
           <button id="updateTab" role="tab" aria-controls="updates" aria-selected="false" tabindex="-1">Updates</button>
@@ -131,6 +133,7 @@
           <h2>Quality of life</h2>
           <label>Custom title<input id="customTitle" maxlength="32" type="text" placeholder="Encounter name"></label>
           <label>Rank movement<input id="movement" type="checkbox"></label>
+          <label>Show death counters<input id="deathBadges" type="checkbox"></label>
           <label>Mark downed players<input id="downed" type="checkbox"></label>
           <label>Flash my new max hit<input id="peakFlash" type="checkbox"></label>
           <small>Live indicators use the current pull. Downed status requires explicit death or HP data.</small>
@@ -156,10 +159,8 @@
           <label>Enrage after (seconds)<input id="enrage" type="number" min="0" max="7200" placeholder="Off"></label>
           <small>Use 0 to disable the countdown. Kill time uses raw encounter DPS against the selected target.</small>
         </section>
-        <section id="appearance" role="tabpanel" aria-labelledby="styleTab" hidden>
-          <div id="sample" aria-label="Sample row"></div>
-          <details id="studio">
-            <summary>Style studio <small>Looks, identity &amp; effects</small></summary>
+        <section id="studio" role="tabpanel" aria-labelledby="presetTab" hidden>
+          <h2>Starter looks</h2>
             <div id="starterLooks" class="lookActions"><button>Moonlit</button><button>Regalia</button><button>Hanami</button></div>
             <small>Apply a starter look or save your current style below.</small>
             <div class="wardrobe">
@@ -168,9 +169,13 @@
               <div class="lookActions"><button id="saveLook">Save</button><button id="loadLook">Load</button><button id="clearLook">Delete</button></div>
               <small id="lookNote" role="status">Saves appearance only, locally on this device.</small>
             </div>
+          <h2>Color presets</h2>
+          <div id="palettes" aria-label="Color presets"><button data-palette="glacier">Glacier</button><button data-palette="rose">Rose</button><button data-palette="amber">Amber</button></div>
+        </section>
+        <section id="appearance" role="tabpanel" aria-labelledby="styleTab" hidden>
             <h2>Identity</h2>
             <label><span>My display name<small>Meter only. Clear to use your character name.</small></span><input type="text" maxlength="24" id="aliasText" placeholder="Character"></label>
-            <label>My badge<select id="myMark"><option value="ME">ME</option><option value="star">✦ Star</option><option value="moon">☾ Moon</option><option value="heart">♥ Heart</option><option value="crown">♛ Crown</option><option value="none">Off</option></select></label>
+            <label>My badge<select id="myMark"><option value="ME">ME</option><option value="star">✦ Star</option><option value="snowflake">❄ Snowflake</option><option value="moon">☾ Moon</option><option value="heart">♥ Heart</option><option value="crown">♛ Crown</option><option value="none">Off</option></select></label>
             <label>Other players<select id="nameStyle"><option value="full">Full names</option><option value="first">First name</option><option value="brief">First L.</option><option value="initials">F. L.</option><option value="job">Job only</option></select></label>
             <h2>Job palette</h2>
             <label><span>Use custom job colors<small>Emblems and job labels. Choose By job for matching bars.</small></span><input id="customJobs" type="checkbox"></label>
@@ -180,13 +185,20 @@
             <label>Fill from<select id="barOrigin"><option value="left">Left</option><option value="right">Right</option><option value="middle">Center</option></select></label>
             <small>Animated personal artwork takes priority over texture. Fill direction applies to all bars.</small>
             <h2>Window</h2>
-            <label>Backdrop<select id="panelArt"><option value="plain">Original</option><option value="stars">Star map</option><option value="aurora">Aurora</option><option value="weave">Brocade</option></select></label>
+            <label>Backdrop<select id="panelArt"><option value="plain">Original</option><option value="stars">Star map</option><option value="aurora">Aurora</option><option value="weave">Brocade</option><option value="photo">My image</option></select></label>
+            <div class="photoTools">
+              <input hidden type="file" id="photoFile" accept="image/*">
+              <button id="pickPhoto">Choose image</button><button id="removePhoto" disabled>Remove</button>
+            </div>
+            <small id="photoNote" role="status">Saved on this device only. Images are centered and cropped to fit.</small>
+            <label><span>Image strength</span><output for="photoStrength" data-unit="%"></output><input id="photoStrength" type="range" min="0" max="100" step="1"></label>
+            <div class="photoTools"><span>Header text</span><button class="colorChip" aria-haspopup="dialog" id="headerTint" aria-label="Header text color"></button><button id="trimReset">Use trim color</button></div>
+            <input type="checkbox" id="tintTitle" hidden>
             <label>Header trim<select id="titleTrim"><option value="classic">Classic</option><option value="royal">Gilded</option><option value="astral">Astral</option><option value="minimal">Minimal</option></select></label>
             <h2>Personal best</h2>
             <label>Confetti<select id="partyPalette"><option value="original">Original</option><option value="winter">Frost</option><option value="bloom">Blossom</option><option value="sun">Sunrise</option><option value="night">Nebula</option><option value="match">Use accent</option></select></label>
             <div id="swatches" aria-hidden="true"></div>
             <small>Try Preview celebration under Combat to see it in motion.</small>
-          </details>
           <h2 id="themeHeading">My bar theme</h2>
           <div id="personalTheme" role="group" aria-labelledby="themeHeading"></div>
           <small>Applies to your bar and alliance tile. Standard follows the bar colors below.</small>
@@ -199,15 +211,16 @@
           <label><span>Animate changes<small>Turn off for still artwork and instant bar updates.</small></span><input id="motion" type="checkbox"></label>
           <h2>Layout</h2>
           <label><span>Scale</span><output for="scale" data-unit="%"></output><input id="scale" type="range" min="75" max="145" step="5"></label>
-          <label><span>Width limit</span><output for="width" data-unit=" px"></output><input id="width" type="range" min="300" max="900" step="10"></label>
+          <label><span>Width limit</span><output for="width" data-unit=" px"></output><input id="width" type="range" min="300" max="900" step="1"></label>
           <label><span>Row padding</span><output for="rowPad" data-unit=" px"></output><input id="rowPad" type="range" min="0" max="12" step="1"></label>
           <label><span>Bar spacing</span><output for="gap" data-unit=" px"></output><input id="gap" type="range" min="0" max="12" step="1"></label>
+          <label><span>Fit all bars to window<small>Adapt row height and detail to the available space.</small></span><input id="fitBars" type="checkbox"></label>
           <label><span>Visible bar rows</span><output for="rows" data-unit=""></output><input id="rows" type="range" min="0" max="24" step="1"></label>
           <label>Text size<select id="size"><option value="13">Small</option><option value="15">Normal</option><option value="17">Large</option><option value="19">Extra large</option></select></label>
           <label>Typeface<select id="font"><option value="system">System</option><option value="sans">Sans serif</option><option value="mono">Monospace</option></select></label>
           <label><span>Compact rows</span><input id="compact" type="checkbox"></label>
           <h2>Color &amp; transparency</h2>
-          <div id="palettes" aria-label="Color presets"><button data-palette="glacier">Glacier</button><button data-palette="rose">Rose</button><button data-palette="amber">Amber</button></div>
+
           <label>Bar colors<select id="barMode"><option value="job">By job</option><option value="role">By role</option><option value="solid">Single color</option></select></label>
           <div id="colors"><label>Bar<button class="colorChip" aria-haspopup="dialog" id="barColor" aria-label="Bar color"></button></label><label>Accent<button class="colorChip" aria-haspopup="dialog" id="accent" aria-label="Accent color"></button></label><label>Panel<button class="colorChip" aria-haspopup="dialog" id="baseColor" aria-label="Panel color"></button></label><label>Text<button class="colorChip" aria-haspopup="dialog" id="ink" aria-label="Text color"></button></label></div>
           <label><span>Background</span><output for="opacity" data-unit="%"></output><input id="opacity" type="range" min="0" max="100" step="5"></label>
@@ -290,6 +303,7 @@
     <span id="status"></span>
     <select id="demoRoster" aria-label="Demo roster" title="Choose a demo roster" hidden>
       <option value="8">8 players</option>
+      <option value="8lb">8 + Limit Break</option>
       <option value="10+">10 + NPCs</option>
       <option value="11+">11 + NPCs</option>
       <option value="24">24 players</option>

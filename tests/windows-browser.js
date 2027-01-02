@@ -52,6 +52,7 @@ function wav(){
     assert(await p.evaluate(()=>{const b=document.querySelector('#prefs').getBoundingClientRect();
       return !document.elementFromPoint(b.x+5,b.y+6).closest('#meter')}));
     await p.click('#pass');
+    await p.click('#prefs');await p.check('#showRank');await p.click('#back');
     const rank=p.locator('#list .row .rank').first();
     assert.match(await rank.getAttribute('title'),/86.4%/);
     assert.equal(await rank.evaluate(n=>n.style.color),'rgb(185, 105, 255)');

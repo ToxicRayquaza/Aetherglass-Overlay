@@ -1,5 +1,27 @@
 # Changelog
 
+## 1.7 (v1.7.0) — Customization and general bug fixes
+
+### Customization additions
+
+- Choose a local background image, adjust its strength and set the header text color in **Settings → Appearance → Window**. Images stay on the device and are excluded from settings exports.
+- Preview four sample bars across every Settings tab. Style Studio controls now live in Appearance, with saved looks and starter themes in **Presets**.
+- Choose the Snowflake badge, see the original Limit Break diamond in gold and a brighter metallic Sage icon.
+- **Fit all bars to window** is on by default. Turn it off in Appearance to use the manual row limit. Each player's tombstone counts deaths for this pull and resets on the next.
+- FFLogs ranks start hidden for new users. Enable **Settings → Combat → Show FFLogs rank** to display them. Existing saved choices are preserved.
+
+### General bug fixes
+
+- Resize from any corner. Fast drags keep the opposite corner anchored and recover from interrupted input.
+- Improved readability in short windows and kept the settings tabs accessible at narrow widths.
+- Sharpened Commendation lettering at different sizes and display scales while keeping its transparent background and animated count-up.
+
+### Updating from 1.6
+
+Outside combat, use **Settings → Updates → Check now → Update now** and reload the Records overlay. Keep your hosted URLs. The 1.6 helper still works with the hosted meter.
+
+For localhost with the desktop helper, exit the helper, extract the Windows x64 ZIP, and launch the new AetherglassHelper.exe. Select the new executable in ACT if you moved it. The executable is unsigned. The smaller ZIP and runtime JSON support the command-line edition.
+
 ## 1.6 (v1.6.0) — Desktop helper
 
 - Standalone x64 helper with embedded runtime, masked sign-in and optional encrypted reuse of 1.5 credentials.

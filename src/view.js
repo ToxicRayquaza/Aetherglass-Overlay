@@ -12,13 +12,13 @@ const palettes={
   amber:['#ffd287','#251f1c','#fff8eb','#dc9746']
 };
 const defaults={...studioDefaults,autoUpdates:pagesMode,releaseTrack:'beta',
-  customTitle:'',movement:false,downed:false,peakFlash:false,economy:false,
+  fitBars:true,deathBadges:true,customTitle:'',movement:false,downed:false,peakFlash:false,economy:false,
   autoFade:false,idleTime:15,hoverAlpha:100,hideHead:false,hideClock:false,hideFoot:false,hideMetrics:false,
   cardMs:6200,countMs:1150,sprayMs:3000,
   myStat:false,myTrend:false,myGoal:false,goalRate:35000,myDelta:false,leaderGap:false,
   burstClock:false,paceCheck:false,roleLens:'all',deathLog:false,sessionStats:false,
   iconBorder:DEMO?'snow':'off',borderScope:'self',recordStyle:DEMO?'commendation':'classic',
-  recordBorder:true,recordClear:false,personalTheme:DEMO?'frost':'standard',hideNpcs:false,celebrate:true,popVolume:35,metric:'dps',autoRates:true,autoRanks:true,showRank:true,compact:false,private:false,target:true,opacity:95,size:15,enrage:0,
+  recordBorder:true,recordClear:false,personalTheme:DEMO?'frost':'standard',hideNpcs:false,celebrate:true,popVolume:35,metric:'dps',autoRates:true,autoRanks:true,showRank:false,compact:false,private:false,target:true,opacity:95,size:15,enrage:0,
   showDps:true,showRdps:DEMO,showNdps:DEMO,showAdps:DEMO,compare:true,
   icons:true,highlight:true,summaryOn:true,numbers:'short',font:'system',scale:100,width:DEMO?480:900,
   gap:4,rowPad:4,rows:0,rounding:10,barOpacity:50,barMode:'job',border:true,motion:true,
@@ -180,6 +180,31 @@ function places(rows){
 function maxHit(p){
   return parseNumber(p?.maxhit?.match(/([0-9][0-9,.]*)\s*$/)?.[1]);
 }
+function deathCount(n){
+  const badge=el('span','lossCount');
+  badge.innerHTML='<svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M3 13V6a5 5 0 0 1 10 0v7H3ZM7.3 4v2H5.5v1.4h1.8V10h1.4V7.4h1.8V6H8.7V4Z M1 14h14v1H1Z"/></svg>';
+  badge.append(el('b','',n));
+  badge.title=n+' death'+(n===1?'':'s')+' this pull';
+  return badge;
+}
+function fitRows(){
+  const list=$('list'),n=list.childElementCount;
+  if(!list.classList.contains('fitting') || !n || list.hidden)return;
+  const space=list.clientHeight/n;
+  const gap=Math.min(opts.gap*opts.scale/100,space*.12);
+  const h=space-gap-2;
+  const font=Math.min(opts.size*opts.scale/100,innerWidth*.05,opts.width*.05);
+  const extra=compareKeys().length?1.2:0;
+  const padding=Math.min(opts.rowPad*opts.scale/100,h*.085);
+  const slim=opts.compact||h-padding*2<font*(2.55+extra)*.82;
+  const single=slim && h<font*(1.55+extra)*.8;
+  const lines=(slim?1.52:2.55)+(single?0:extra);
+  list.classList.toggle('slim',slim);
+  list.classList.toggle('single',single);
+  list.style.setProperty('--fitGap',gap+'px');
+  list.style.setProperty('--fitText',Math.max(1,Math.min(font,(h-padding)/lines))+'px');
+}
+new ResizeObserver(fitRows).observe($('list'));
 function renderRows(rows,alliance,context) {
   const live=!pinned && data.current?.active;
   const track=live && (opts.movement||opts.peakFlash);
@@ -196,6 +221,7 @@ function renderRows(rows,alliance,context) {
   }
   rows.forEach((p,index)=>{
     let item=buttons.get(p.key);
+    const kind=classify(p,context),symbol=kind==='limit'?'LB':p.job;
     const decorate=opts.borderScope==='all'?classify(p,context)==='player':isSelf(p);
     const rim=opts.icons && decorate?opts.iconBorder:'off';
     if(!item) {
@@ -207,18 +233,24 @@ function renderRows(rows,alliance,context) {
       left.append(name,line);
       score.append(value,sub);
       const strip=el('span','compare');
-      row.append(fill,rank,borders.create(p.job,rim),left,score,strip);
+      row.append(fill,rank,borders.create(symbol,rim),left,score,strip);
       row.onclick=()=>{selection=p.key;openPanel('detail')};
-      item={signal,row,strip,fill,rank,who,badge,line,value,sub,rim,job:p.job};
+      item={signal,row,strip,fill,rank,who,badge,line,value,sub,rim,job:symbol};
       buttons.set(p.key,item);
     }
     const {row,fill,rank,who,badge,line,value,sub}=item;
-    if(item.job!==p.job || item.rim!==rim) {
-      row.querySelector('.job').replaceWith(borders.create(p.job,rim));
-      item.job=p.job;
+    if(item.job!==symbol || item.rim!==rim) {
+      row.querySelector('.job').replaceWith(borders.create(symbol,rim));
+      item.job=symbol;
       item.rim=rim;
     }
     paint(row,p.job);
+    const count=opts.deathBadges && kind==='player'?p.deaths:0;
+    if(item.count!==count){
+      item.loss?.remove();
+      item.count=count;
+      if(count>0)badge.after(item.loss=deathCount(count));
+    }
     row.classList.toggle('mutedRole',opts.roleLens!=='all' && raidRole(p,context)!==opts.roleLens);
     row.classList.toggle('self',opts.highlight && isSelf(p));
     const strip=item.strip;
@@ -266,8 +298,10 @@ function renderRows(rows,alliance,context) {
     if($('list').children[index]!==row) $('list').insertBefore(row,$('list').children[index]||null);
   });
   const first=$('list').firstElementChild;
-  $('list').style.maxHeight=!alliance && opts.rows && first?
+  $('list').classList.toggle('fitting',!!first && !alliance && opts.fitBars);
+  $('list').style.maxHeight=!alliance && !opts.fitBars && opts.rows && first?
     Math.ceil(first.getBoundingClientRect().height*opts.rows+(opts.rows-1)*opts.gap*opts.scale/100)+'px':'';
+  fitRows();
   if(alliance) {
     $('list').style.setProperty('--preferredRows',Math.min(8,Math.ceil(rows.length/3)));
     fitAlliance();
@@ -366,7 +400,7 @@ function openPanel(name) {
   for(const id of ['detail','settings','history']) $(id).hidden=panel!==id;
   $('prefs').setAttribute('aria-pressed',panel==='settings');
   $('recent').setAttribute('aria-pressed',panel==='history');
-  if(panel==='settings') $('panelTitle').textContent='Meter settings';
+  if(panel==='settings'){ $('panelTitle').textContent='Meter settings';preview() }
   if(panel==='history') showHistory();
   render();
 }
@@ -391,10 +425,7 @@ function render() {
   localKey=personalKey(fight);
   const ranked=fight && withPlaces(fight,opts.metric);
   if(panel==='settings' && !$('logs').hidden) boardSettings(fight);
-  if(panel==='settings' && !$('appearance').hidden) {
-    $('settings').style.setProperty('--tabsHeight',$('tabs').offsetHeight+'px');
-    $('settings').style.setProperty('--previewHeight',$('sample').offsetHeight+'px');
-  }
+
   const imported=reportFor(fight);
   const alliance=!!ranked?.alliance && !panel && !folded;
   $('meter').classList.toggle('alliance',alliance);
@@ -417,7 +448,7 @@ function render() {
   $('finishDemo').disabled=!!pinned || !data.current?.active;
   if(panel==='detail' && fight) showDetail(fight,ranked);
   else if(!panel && !folded) renderRows(ranked?.rows||[],alliance,fight?.context);
-  const sample=panel==='settings' && !$('appearance').hidden;
+  const sample=panel==='settings';
   const fill=sample?$('sample').querySelector('.fill'):
     !panel && !folded && ranked?buttons.get(localKey)?.fill:null;
   const visibleFill=sample || alliance || parseFloat(fill?.style.width)>0;
@@ -451,24 +482,29 @@ function preview() {
   const box=$('sample');
   for(const button of $('personalTheme').children)
     button.setAttribute('aria-pressed',button.dataset.theme===opts.personalTheme);
-  const row=el('div','row');
-  const bar=el('span','fill');
-  bar.style.width='80%';
-  const studio=$('studio').open, job=studio?$('mixJob').value:'DRG';
-  paint(row,job);
-  const info=el('span','');
-  const name=el('span','name');
-  name.append(el('span','',studio?opts.aliasText.trim()||'Your character':opts.personalTheme==='standard'?'Sample player':'Your character'));
-  if(studio){
-    const badge=el('em');
-    markBadge(badge,true);
-    name.append(badge);
+  $('rows').closest('label').hidden=opts.fitBars;
+  box.classList.toggle('ranked',opts.showRank);
+  const me=(pinned||data.current)?.rows.find(isSelf);
+  const jobs=[[me?.job||'SAM',opts.aliasText.trim()||(me?playerName(me):'Your character'),36490],
+    ['DRG','Lyra Voss',31420],['PLD','Arden Frost',21810],['SGE','Eira Sol',16830]];
+  const mix=$('mixJob').value;
+  if((opts.customJobs || document.activeElement===$('mixJob')) && !jobs.some(([job])=>job===mix)){
+    const role=raidRole({job:mix,name:'Test Player'},{});
+    jobs[role==='Tank'?2:role==='Healer'?3:1][0]=mix;
   }
-  info.append(name,el('span','line',job+'  ·  Crit 34%'));
-  const score=el('span','score',format(36490));
-  score.append(el('span','sub','18.3%'));
-  row.append(bar,borders.create(job,opts.iconBorder),info,score);
-  box.replaceChildren(row);
+  box.replaceChildren(...jobs.map(([job,label,value],i)=>{
+    const row=el('div','row'), bar=el('span','fill'),name=el('span','name');
+    paint(row,job);
+    row.classList.toggle('self',!i && opts.highlight);
+    bar.style.width=value/364.9+'%';
+    name.append(el('span','',!i?label:opts.private||opts.nameStyle==='job'?job:studioName(label)));
+    if(!i){const badge=el('em');markBadge(badge,true);name.append(badge)}
+    if(i===1&&opts.deathBadges)name.append(deathCount(1));
+    const rank=el('span','rank',['#12','#146','#510','#8'][i]);
+    rank.style.color=parseColor([99,86,38,100][i]);
+    row.append(bar,rank,borders.create(job,!i||opts.borderScope==='all'?opts.iconBorder:'off'),name,el('span','score',format(value)));
+    return row;
+  }));
 }
 function applySettings(sync=false) {
   if(!enabled(opts.metric)) opts.metric=Object.keys(stats).find(enabled);
@@ -575,6 +611,7 @@ $('settings').oninput=e=>{
     return;
   }
   setting(node.id,node.type==='checkbox'?node.checked:node.value);
+  if(node.id==='headerTint')opts.tintTitle=true;
   if(node.id==='barColor') $('barMode').value=opts.barMode='solid';
   applySettings();
 };
@@ -589,6 +626,7 @@ window.addEventListener('resize',()=>render());
 $('goalRate').onchange=()=>applySettings(true);
 $('enrage').onchange=()=>applySettings(true);
 $('defaults').onclick=()=>{opts={...defaults};
+  $('meter').dispatchEvent(new Event('resetFrame'));
   $('meter').style.removeProperty('--frameHeight');
   try{localStorage.removeItem(storageKey+'-height')}catch{}
   $('resetSound').click();applySettings(true)};
@@ -678,16 +716,16 @@ setupConnection();
   }
   try{const h=Number(localStorage.getItem(key));if(h>=300)height(h)}catch{}
   function resize(w,h,scale){
-    opts.width=Math.min(900,Math.max(300,Math.round(w/10)*10));
+    opts.width=Math.min(900,Math.max(300,Math.round(w)));
     opts.scale=Math.min(145,Math.max(75,Math.round(scale/5)*5));
     height(h===0?0:Math.max(300,Math.round(h)));
     applySettings(true);
   }
   // OverlayPlugin can consume the outer corner itself. Follow its viewport
   // during a native resize, using the starting scale to avoid rounding drift.
-  let start,settle,previousWidth=innerWidth;
+  let gesture,start,settle,previousWidth=innerWidth;
   window.addEventListener('resize',()=>{
-    if(!DEMO && window.OverlayPluginApi && !frame.classList.contains('fixed') && previousWidth>0 && innerWidth>0 && innerHeight>0){
+    if(!gesture && !DEMO && window.OverlayPluginApi && !frame.classList.contains('fixed') && previousWidth>0 && innerWidth>0 && innerHeight>0){
       start ||= {width:previousWidth,scale:opts.scale};
       resize(innerWidth,0,start.scale*innerWidth/start.width);
       clearTimeout(settle);
@@ -695,24 +733,92 @@ setupConnection();
     }
     previousWidth=innerWidth;
   });
-  grip.onpointerdown=e=>{
-    if(e.button!==0)return;
-    const {width,height}=frame.getBoundingClientRect(), scale=opts.scale;
-    grip.setPointerCapture(e.pointerId);
-    grip.onpointermove=m=>{
-      if(!grip.hasPointerCapture(m.pointerId))return;
-      const w=Math.min(innerWidth,width+(m.clientX-e.clientX)*(DEMO&&!frame.style.left?2:1));
-      resize(w,Math.min(innerHeight,height+m.clientY-e.clientY),scale*w/width);
+  function place(point){
+    frame.classList.toggle('placed',!!point);
+    frame.dispatchEvent(new CustomEvent('framePosition',{detail:point}));
+    if(!document.body.classList.contains('browserMeter')){
+      if(point)Object.assign(frame.style,{position:'fixed',left:point.x+'px',top:point.y+'px'});
+      else for(const k of ['position','left','top'])frame.style.removeProperty(k);
+    }
+  }
+  frame.addEventListener('resetFrame',()=>place(null));
+  new ResizeObserver(()=>{
+    if(gesture || !frame.classList.contains('placed') || frame.classList.contains('folded'))return;
+    const r=frame.getBoundingClientRect();
+    if(r.right>innerWidth+.5||r.bottom>innerHeight+.5)
+      place({x:Math.max(0,Math.min(r.left,innerWidth-r.width)),y:Math.max(0,Math.min(r.top,innerHeight-r.height))});
+  }).observe(frame);
+  function drawSize(g){
+    g.raf=0;
+    const {r,west,north,dx,dy}=g;
+    g.w=Math.min(900,west?r.right:innerWidth-r.left,Math.max(300,Math.round(r.width+dx)));
+    g.h=Math.min(north?r.bottom:innerHeight-r.top,Math.max(300,Math.round(r.height+dy)));
+    g.point={x:west?r.right-g.w:r.left,y:north?r.bottom-g.h:r.top};
+    Object.assign(frame.style,{position:'fixed',margin:'0',left:g.point.x+'px',top:g.point.y+'px'});
+    frame.style.setProperty('--width',g.w+'px');
+    frame.style.setProperty('--frameHeight',g.h+'px');
+  }
+  function finish(e){
+    const g=gesture;
+    if(!g || (e.pointerId!=null && g.id!==e.pointerId))return;
+    gesture=null;
+    cancelAnimationFrame(g.raf);
+    if(e.type==='pointerup')moveSize(g,e);
+    frame.classList.remove('sizing');
+    if(!g.moved)return;
+    drawSize(g);
+    place(g.point);
+    resize(g.w,g.h,g.scale*g.w/g.r.width);
+  }
+  function moveSize(g,e){
+    g.dx=(e.clientX-g.x)*(g.west?-1:1);
+    g.dy=(e.clientY-g.y)*(g.north?-1:1);
+    if(!g.moved && Math.abs(g.dx)+Math.abs(g.dy)<2)return;
+    g.moved=true;
+    frame.classList.add('sizing');
+  }
+  window.addEventListener('blur',finish);
+  window.addEventListener('pointerup',finish,true);
+  window.addEventListener('pointercancel',finish,true);
+  for(const corner of ['se','sw','nw','ne']){
+    const handle=corner==='se'?grip:grip.cloneNode();
+    handle.dataset.corner=corner;
+    handle.setAttribute('aria-label',corner.toUpperCase()+' corner · Drag to resize. Double-click to reset.');
+    if(handle!==grip)frame.append(handle);
+    const west=corner.endsWith('w'), north=corner.startsWith('n');
+    handle.onpointerdown=e=>{
+      if(e.button!==0 || !e.isPrimary)return;
+      if(gesture)finish({type:'blur'});
+      handle.setPointerCapture(e.pointerId);
+      gesture={id:e.pointerId,r:frame.getBoundingClientRect(),scale:opts.scale,west,north,x:e.clientX,y:e.clientY};
+      e.preventDefault();
     };
-    grip.onlostpointercapture=()=>grip.onpointermove=null;
-  };
-  grip.ondblclick=()=>resize(defaults.width,0,100);
-  grip.onkeydown=e=>{
-    if(!e.key.startsWith('Arrow'))return;
-    e.preventDefault();
-    const dx=Number(e.key==='ArrowRight')-Number(e.key==='ArrowLeft');
-    resize(frame.offsetWidth+dx*20,frame.offsetHeight+20*((e.key==='ArrowDown')-(e.key==='ArrowUp')),opts.scale+5*dx);
-  };
+    handle.onpointermove=e=>{
+      const g=gesture;
+      if(!g || g.id!==e.pointerId)return;
+      if(!(e.buttons&1))return finish(e);
+      moveSize(g,e);
+      if(g.moved && !g.raf)g.raf=requestAnimationFrame(()=>drawSize(g));
+    };
+    handle.onlostpointercapture=finish;
+    handle.ondblclick=()=>{place(null);resize(defaults.width,0,100)};
+    handle.onkeydown=e=>{
+      if(!e.key.startsWith('Arrow'))return;
+      e.preventDefault();
+      const r=frame.getBoundingClientRect();
+      const dx=Number(e.key==='ArrowRight')-Number(e.key==='ArrowLeft');
+      const dy=Number(e.key==='ArrowDown')-Number(e.key==='ArrowUp');
+      const g={r,west,north,dx:dx*(west?-20:20),dy:dy*(north?-20:20)};
+      drawSize(g);place(g.point);resize(g.w,g.h,opts.scale*g.w/r.width);
+    };
+  }
+  window.addEventListener('resize',()=>{
+    if(gesture)finish({type:'blur'});
+    if(frame.classList.contains('placed')){
+      const r=frame.getBoundingClientRect();
+      place({x:Math.max(0,Math.min(r.left,innerWidth-r.width)),y:Math.max(0,Math.min(r.top,innerHeight-r.height))});
+    }
+  });
 
   // Render choices inside the overlay. CEF popup windows can lose focus on repaint.
   let owner;
