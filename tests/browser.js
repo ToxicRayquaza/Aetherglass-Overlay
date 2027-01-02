@@ -330,10 +330,12 @@ const verify=packet=>{
     await p.click('#styleTab');await p.uncheck('#fitBars');
     await p.selectOption('#barMode','role');
     await p.selectOption('#font','mono');
-    for(const [id,value] of Object.entries({scale:125,opacity:40,width:320,rows:3,gap:8,rowPad:7,barOpacity:70})){
+    for(const [id,value] of Object.entries({scale:125,opacity:40,rows:3,gap:8,rowPad:7,barOpacity:70})){
       await p.locator('#'+id).evaluate((n,v)=>{n.value=v;n.dispatchEvent(new Event('input',{bubbles:true}))},value);
     }
     await p.click('#back');
+    assert.equal(await p.locator('#width').count(),0);
+    await p.setViewportSize({width:320,height:620});
     await p.reload();
     assert.equal(await p.locator('#list .row:first-child .compare b').count(),1);
     assert.equal(await p.evaluate(()=>document.querySelector('#meter').offsetWidth),320);
